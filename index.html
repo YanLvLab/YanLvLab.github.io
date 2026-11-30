@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YLL·Hara — AI 时尚影像作品集</title>
+<title>资料库</title>
 <meta name="description" content="YLL·Hara（@GenRyoma）的 AI 生图作品集：时装写真、夜拍、新中式、泳装与城市日常，每件作品附提示词。每日同步自 X。">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#07080d">
 <!-- robots:start --><!-- robots:end -->
 <link rel="canonical" href="https://yanlvlab.github.io/">
 <meta property="og:type" content="website">
@@ -24,181 +24,110 @@
 <meta name="twitter:description" content="AI 时尚影像 · AI Fashion Portrait。每件作品附提示词，每日同步自 X @GenRyoma。">
 <meta name="twitter:image" content="https://yanlvlab.github.io/og.jpg">
 <link rel="icon" href="images/avatar.jpg">
-<link rel="preload" href="assets/fonts/bodoni-moda-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/bodoni-moda-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<a class="skip" href="#atrium">跳到诸殿</a>
+<div class="world">
+  <div class="world-photo" id="worldPhoto" aria-hidden="true"></div>
+  <div class="world-shade" aria-hidden="true"></div>
+  <div class="handset">
+    <span class="rail rail-l" aria-hidden="true"></span>
+    <span class="rail rail-r" aria-hidden="true"></span>
+    <div class="chassis">
+      <div class="glass" id="device">
+        <div class="island" aria-hidden="true"></div>
+        <div class="app" id="app">
+          <section class="pane" id="library">
+            <div class="lib-wrap">
+              <div class="tight tight-lib" id="libGrid"></div>
+              <header class="lib-head">
+                <h1>资料库</h1>
+                <p id="libCount"></p>
+              </header>
+            </div>
+          </section>
 
-<header class="bar on" id="bar" aria-label="站点导航">
-  <a class="bar-mark" href="#top" aria-label="回到封面">HARA<span>作品集</span></a>
-  <div class="sorter" id="sorter">
-    <button class="sorter-cancel" id="sortCancel" type="button" hidden>取消排序 · 回到大殿</button>
-    <button class="sorter-toggle" id="sorterBtn" type="button" aria-expanded="false" aria-haspopup="listbox" aria-controls="sorterMenu">
-      <span class="sorter-kicker">Sort · 排序</span>
-      <span class="sorter-now" id="sorterNow">殿堂</span>
-    </button>
+          <section class="pane pane-light" id="collections" hidden>
+            <header class="col-head"><h1>精选集</h1></header>
+            <section class="block">
+              <h2 class="sec">模特 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
+              <div class="row" id="modelRow"></div>
+            </section>
+            <section class="block">
+              <h2 class="sec">相簿 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
+              <div class="row" id="albumRow"></div>
+            </section>
+          </section>
+
+          <section class="pane pane-light" id="album" hidden>
+            <header class="album-bar">
+              <button type="button" class="lg glass-dot" id="albumBack" aria-label="返回">
+                <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <h1 id="albumTitle"></h1>
+              <span></span>
+            </header>
+            <div class="tight" id="albumGrid"></div>
+          </section>
+
+          <section class="pane pane-light" id="searchPane" hidden>
+            <header class="search-head">
+              <label class="lg search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="搜索">
+              </label>
+            </header>
+            <div class="row" id="searchAlbums"></div>
+            <div class="tight" id="searchGrid"></div>
+          </section>
+
+          <nav class="tabbar" id="tabbar">
+            <div class="lg tab-pill">
+              <button type="button" class="tab on" data-tab="library">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 16.5 10.2 19.2a1.6 1.6 0 0 0 2.5 0L21 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="9.5" y="8.2" width="11.5" height="10.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                <span>资料库</span>
+              </button>
+              <button type="button" class="tab" data-tab="collections">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 8V6.8A2.2 2.2 0 0 1 9.2 4.6h5.6A2.2 2.2 0 0 1 17 6.8V8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                <span>精选集</span>
+              </button>
+            </div>
+            <button type="button" class="lg search-btn" id="searchBtn" aria-label="搜索">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </nav>
+
+          <section class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="照片">
+            <div class="stage" id="stage"><img id="photo" alt="" draggable="false"></div>
+            <div class="viewer-bar">
+              <button type="button" class="lg glass-pill" id="photoBack">
+                <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span id="photoBackLabel"></span>
+              </button>
+              <button type="button" class="lg glass-dot bang" id="infoBtn" aria-expanded="false">!</button>
+            </div>
+            <div class="sheet" id="sheet" aria-hidden="true">
+              <button type="button" class="grab" id="grab" aria-label="关闭"></button>
+              <div class="sheet-body" id="sheetBody"></div>
+            </div>
+          </section>
+        </div>
+        <div class="home-ind" aria-hidden="true"></div>
+      </div>
+    </div>
   </div>
-  <nav class="bar-nav">
-    <button class="bar-btn" id="tocBtn" type="button" aria-expanded="false" aria-controls="rail">目录 <i>Index</i></button>
-    <a class="bar-btn bar-x" href="https://x.com/GenRyoma" target="_blank" rel="noopener" aria-label="在 X 上关注 @GenRyoma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
-  </nav>
-  <ul class="sorter-menu" id="sorterMenu" role="listbox" aria-label="排序方式" hidden>
-    <li><button type="button" role="option" data-sort="new" aria-selected="false">最新发布</button></li>
-    <li><button type="button" role="option" data-sort="hot" aria-selected="false">最高曝光</button></li>
-    <li><button type="button" role="option" data-sort="likes" aria-selected="false">最多点赞</button></li>
-    <li><button type="button" role="option" data-sort="bookmarks" aria-selected="false">最多收藏</button></li>
-    <li><button type="button" role="option" data-sort="old" aria-selected="false">最早发布</button></li>
-  </ul>
-</header>
-
-<main id="top">
-  <!-- I. COVER -->
-  <section class="cover" id="cover" aria-label="封面">
-    <div class="veil" aria-hidden="true"></div>
-    <div class="pillar pillar-l" aria-hidden="true"></div>
-    <div class="pillar pillar-r" aria-hidden="true"></div>
-    <h1 class="visually-hidden">YLL·Hara 作品集</h1>
-    <div class="cover-stage">
-      <div class="cover-figure" id="coverFigure">
-        <button class="cover-img relic relic-cover" id="coverBtn" type="button" aria-label="打开封面作品">
-          <span class="edge n" aria-hidden="true"></span>
-          <span class="edge e" aria-hidden="true"></span>
-          <span class="edge s" aria-hidden="true"></span>
-          <span class="edge w" aria-hidden="true"></span>
-          <span class="well"><img id="coverImg" alt="" fetchpriority="high" decoding="async"></span>
-        </button>
-      </div>
-    </div>
-    <div class="cover-byline" id="coverByline">
-      <img class="avatar" id="avatar" src="images/avatar.jpg" alt="YLL·Hara 头像" width="64" height="64">
-      <div class="cover-who">
-        <b id="name">YLL·Hara</b>
-        <a id="handle" href="https://x.com/GenRyoma" target="_blank" rel="noopener">@GenRyoma</a>
-      </div>
-      <div class="stats" id="stats"></div>
-    </div>
-    <a class="cover-enter" href="#letter"><span>向下滑动</span><b aria-hidden="true"></b></a>
-  </section>
-
-  <!-- II. EDITOR'S LETTER -->
-  <section class="letter" id="letter" aria-label="卷首语">
-    <p class="letter-kicker">Editor’s Letter · 卷首语</p>
-    <p class="letter-text"><span class="letter-clause">每一幅作品旁都留有一段咒语，</span><span class="letter-clause">那是召唤她们的方式。</span></p>
-    <div class="letter-meta">
-      <img class="avatar" id="letterAvatar" src="images/avatar.jpg" alt="" width="64" height="64">
-      <div class="letter-who">
-        <b id="letterName">YLL·Hara</b>
-        <a id="letterHandle" href="https://x.com/GenRyoma" target="_blank" rel="noopener">@GenRyoma</a>
-        <p class="bio" id="bio"></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- III. ATRIUM: hall index -->
-  <section class="atrium" id="atrium" aria-labelledby="atriumTitle">
-    <div class="floor" aria-hidden="true"></div>
-    <header class="sec-head">
-      <p class="sec-kicker">The Atrium</p>
-      <h2 id="atriumTitle">前殿 · 诸殿目录</h2>
-    </header>
-    <div class="arches-wrap">
-      <button class="arch-arrow prev" id="archPrev" type="button" aria-label="向左浏览诸殿"><i></i></button>
-      <div class="arches" id="arches"></div>
-      <button class="arch-arrow next" id="archNext" type="button" aria-label="向右浏览诸殿"><i></i></button>
-    </div>
-  </section>
-
-  <!-- III.b MODEL GALLERIES: pictures only -->
-  <section class="models" id="models" aria-labelledby="modelsTitle">
-    <header class="sec-head">
-      <p class="sec-kicker">The Models</p>
-      <h2 id="modelsTitle">角色 · Models</h2>
-    </header>
-    <div id="modelGalleries"></div>
-  </section>
-
-  <!-- IV. HALLS -->
-  <div id="halls"></div>
-
-  <!-- V. FLAT GALLERY (sort mode) -->
-  <section class="flat" id="flat" hidden aria-labelledby="flatTitle">
-    <header class="sec-head">
-      <p class="sec-kicker">The Gallery</p>
-      <h2 id="flatTitle">全部作品</h2>
-    </header>
-    <div class="grid" id="grid" aria-live="polite"></div>
-    <p class="empty" id="empty" hidden>这个分类暂时没有作品。</p>
-    <noscript><p class="empty">请启用 JavaScript 浏览作品集。</p></noscript>
-  </section>
-
-  <footer class="colophon">
-    <p class="colo-mark">HARA</p>
-    <p>最后更新时间：<time id="updated">—</time>（上海时间）· 每日同步自 X</p>
-    <p class="muted">作品均来自 <a href="https://x.com/GenRyoma" target="_blank" rel="noopener">@GenRyoma</a> 的公开帖子，图像为 AI 生成，人物均为虚构的成年模特。</p>
-    <p class="muted small">字体：Bodoni Moda、Jost（<a href="assets/fonts/OFL.txt">SIL Open Font License</a>）</p>
-  </footer>
-</main>
-
-<aside class="rail" id="rail" aria-label="诸殿导航">
-  <a class="rail-home" href="#top">返回首页</a>
-  <nav class="rail-nav" id="railNav"></nav>
-</aside>
-<button class="rail-open" id="railOpen" type="button" aria-expanded="false" aria-controls="rail" aria-label="打开诸殿目录">诸殿</button>
-<div class="rail-mask" id="railMask" hidden></div>
-
-<!-- VIEWER -->
-<div class="viewer" id="lb" role="dialog" aria-modal="true" aria-label="作品详情" hidden>
-  <div class="v-ambient" id="vAmbient" aria-hidden="true"></div>
-  <div class="v-top">
-    <p class="v-count"><b id="vNo">Nº —</b><span id="vPos"></span><span id="vHall"></span></p>
-    <button class="v-close" id="lbClose" type="button" aria-label="关闭（Esc）"><span></span><span></span></button>
-  </div>
-  <div class="v-stage" id="lbStage">
-    <button class="v-nav v-prev" id="lbPrev" type="button" aria-label="上一张（←）"><i></i></button>
-    <div class="v-canvas">
-      <figure class="v-figure relic relic-view" id="vFigure">
-        <span class="edge n" aria-hidden="true"></span>
-        <span class="edge e" aria-hidden="true"></span>
-        <span class="edge s" aria-hidden="true"></span>
-        <span class="edge w" aria-hidden="true"></span>
-        <span class="well"><img id="lbImg" alt=""></span>
-      </figure>
-      <div class="v-dots" id="lbDots"></div>
-    </div>
-    <button class="v-nav v-next" id="lbNext" type="button" aria-label="下一张（→）"><i></i></button>
-  </div>
-  <aside class="v-panel" id="vPanel">
-    <time class="v-date" id="lbDate"></time>
-    <h2 class="v-title" id="lbCaption"></h2>
-    <p class="v-caption" id="vCaption" hidden></p>
-    <div class="v-tags" id="lbTags"></div>
-    <div class="v-metrics" id="lbMetrics"></div>
-    <section class="v-prompt" id="lbPromptWrap" aria-label="提示词">
-      <div class="v-prompt-head">
-        <p><span>提示词</span><i>Prompt</i></p>
-        <button id="lbCopy" class="v-copy" type="button"><span class="v-copy-label">复制提示词</span></button>
-      </div>
-      <div class="v-prompt-body" id="lbPrompt"></div>
-    </section>
-    <a class="v-xlink" id="lbLink" target="_blank" rel="noopener">在 X 上查看原帖 <span aria-hidden="true">↗</span></a>
-    <p class="v-hint">← → 翻页 · Esc 关闭 · 手机左右滑动</p>
-  </aside>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- NSFW NOTICE GATE: the great door -->
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateText" hidden>
-  <div class="door door-l" aria-hidden="true"></div>
-  <div class="door door-r" aria-hidden="true"></div>
   <div class="gate-box">
-    <p class="gate-mark">HARA</p>
-    <p class="gate-kicker">入内须知 · The Gate</p>
     <p id="gateText"></p>
-    <div class="gate-actions"><button id="gateYes" type="button"></button><a id="gateNo" href="https://x.com/GenRyoma"></a></div>
+    <div class="gate-actions">
+      <button id="gateYes" type="button"></button>
+      <a id="gateNo" href="https://x.com/GenRyoma"></a>
+    </div>
   </div>
 </div>
+<noscript><p class="noscript">请启用 JavaScript 浏览作品集。</p></noscript>
 <script src="assets/app.js" defer></script>
 </body>
 </html>
