@@ -8,10 +8,20 @@
   const NEVER = new Set(["其他", "偏殿", "韩书允", "林知夏", "姜宥娜"]);
 
   const device = $("#device");
-  const screenGrid = $("#screenGrid");
-  const albumList = $("#albumList");
-  const photoGrid = $("#photoGrid");
-  const gridTitle = $("#gridTitle");
+  const app = $("#app");
+  const library = $("#library");
+  const collections = $("#collections");
+  const albumPane = $("#album");
+  const searchPane = $("#searchPane");
+  const libGrid = $("#libGrid");
+  const libCount = $("#libCount");
+  const modelRow = $("#modelRow");
+  const albumRow = $("#albumRow");
+  const albumGrid = $("#albumGrid");
+  const albumTitle = $("#albumTitle");
+  const searchAlbums = $("#searchAlbums");
+  const searchGrid = $("#searchGrid");
+  const query = $("#q");
   const viewer = $("#viewer");
   const stage = $("#stage");
   const photo = $("#photo");
@@ -24,10 +34,13 @@
 
   let ALBUMS = [];
   let renderedKey = "";
-  let view = { screen: "albums", album: "all", index: 0 };
+  let view = { screen: "library", album: "all", index: 0 };
   let sheetOpen = false;
   let zoom = { x: 0, y: 0, s: 1 };
   let slideToken = 0;
+  let flying = false;
+  let chromeTimer = 0;
+  let openFrom = null;
 
   const categoryOf = (p) => {
     if (p.category && !NEVER.has(p.category)) return p.category;
@@ -54,12 +67,9 @@
     return out;
   };
 
-  /* Membership is the published catalogue, not a new sort:
-     in_feed works keep every image in their category album;
-     image_models keeps a picture in that model album;
-     所有照片 is the union. A null label on an out-of-feed picture stays out,
-     the same way the previous halls and model galleries left it out.
-     Secondary series tags are not extra albums — category is the hall. */
+  /* Same visible set as the previous halls and model galleries.
+     in_feed pictures stay in their category. image_models pictures stay in that model album.
+     所有照片 is the union. Secondary series tags are not extra albums. */
   function buildAlbums(data) {
     const posts = (data.posts || [])
       .filter((p) => p && p.id && p.images && p.images.length && !p.suppressed)
@@ -73,13 +83,11 @@
       groups.get(name).push(p);
     });
     groups.forEach((_, name) => { if (!order.includes(name)) order.push(name); });
-
     const models = (data.models_index || []).map((m) => m && m.zh).filter(Boolean);
     ["韩书允", "林知夏", "姜宥娜"].forEach((name) => { if (!models.includes(name)) models.push(name); });
     posts.forEach((p) => (p.image_models || []).forEach((lab) => { if (lab && !models.includes(lab)) models.push(lab); }));
-
     const themes = order.filter((name) => groups.has(name) && groups.get(name).length).map((name) => ({
-      key: name, title: name, photos: photosOf(groups.get(name)),
+      key: name, title: name, kind: "theme", photos: photosOf(groups.get(name)),
     }));
     const galleries = models.map((name) => {
       const photos = [];
@@ -88,16 +96,15 @@
         for (let k = 0; k < p.images.length; k++) if (labs[k] === name) photos.push(photoOf(p, k));
       });
       photos.sort(newest);
-      return { key: name, title: name, photos };
+      return { key: name, title: name, kind: "model", photos };
     }).filter((a) => a.photos.length);
-
     const seen = new Set();
     const all = [];
     const push = (ph) => { if (seen.has(ph.src)) return; seen.add(ph.src); all.push(ph); };
     themes.forEach((a) => a.photos.forEach(push));
     galleries.forEach((a) => a.photos.forEach(push));
     all.sort(newest);
-    return [{ key: "all", title: "所有照片", photos: all }, ...themes, ...galleries];
+    return [{ key: "all", title: "资料库", kind: "all", photos: all }, ...themes, ...galleries];
   }
 
   const albumByKey = (key) => ALBUMS.find((a) => a.key === key) || null;
@@ -106,34 +113,54 @@
     const a = currentAlbum();
     return a && a.photos[view.index] ? a.photos[view.index] : null;
   };
+  const themes = () => ALBUMS.filter((a) => a.kind === "theme");
+  const models = () => ALBUMS.filter((a) => a.kind === "model");
 
-  function renderAlbums() {
-    albumList.innerHTML = ALBUMS.map((a, i) => {
-      const eager = i < 3 ? ' loading="eager"' : ' loading="lazy"';
-      const cover = `<span class="cover"><img src="${esc(a.photos[0].thumb)}" alt="" decoding="async"${eager}></span>`;
-      return `<button type="button" class="album" data-album="${esc(a.key)}">${cover}<span class="meta"><span class="name">${esc(a.title)}</span><span class="count">${a.photos.length.toLocaleString("zh-CN")}</span></span></button>`;
-    }).join("");
+  function card(a, kind) {
+    const eager = kind === "model" ? ' loading="eager"' : ' loading="lazy"';
+    return `<button type="button" class="card ${kind}" data-album="${esc(a.key)}"><img src="${esc(a.photos[0].thumb)}" alt="" decoding="async"${eager}><b>${esc(a.title)}</b><i>${a.photos.length.toLocaleString("zh-CN")}</i></button>`;
   }
-
-  function ensureGrid(key) {
-    const album = albumByKey(key);
-    if (!album) return;
-    gridTitle.textContent = album.title;
-    if (renderedKey === key) return;
-    renderedKey = key;
-    photoGrid.innerHTML = album.photos.map((p, i) => (
+  function tiles(photos, host) {
+    host.innerHTML = photos.map((p, i) => (
       `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>`
     )).join("");
-    screenGrid.scrollTop = 0;
+  }
+  function renderHome() {
+    const all = albumByKey("all");
+    libCount.textContent = all ? String(all.photos.length.toLocaleString("zh-CN")) : "";
+    tiles(all ? all.photos : [], libGrid);
+    modelRow.innerHTML = models().map((a) => card(a, "model")).join("");
+    albumRow.innerHTML = themes().map((a) => card(a, "album")).join("");
+    const hero = all && all.photos[0];
+    if (hero) $("#worldPhoto").style.backgroundImage = `url("${hero.thumb}")`;
+  }
+  function ensureAlbum(key) {
+    const album = albumByKey(key);
+    if (!album) return;
+    albumTitle.textContent = album.title;
+    if (renderedKey === key) return;
+    renderedKey = key;
+    tiles(album.photos, albumGrid);
+    albumPane.scrollTop = 0;
   }
 
   function place(animate) {
+    if (flying) return;
     photo.style.transition = animate && !reduced ? "transform .28s cubic-bezier(.32,.72,0,1)" : "none";
-    photo.style.transform = `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.s})`;
+    photo.style.transform = zoom.s === 1 && zoom.x === 0 && zoom.y === 0 && !animate
+      ? ""
+      : `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.s})`;
+    if (zoom.s === 1 && zoom.x === 0 && zoom.y === 0 && animate) {
+      photo.style.transition = "transform .28s cubic-bezier(.32,.72,0,1)";
+      photo.style.transform = "translate3d(0,0,0) scale(1)";
+    }
   }
   function resetZoom(animate) {
     zoom = { x: 0, y: 0, s: 1 };
-    place(!!animate);
+    if (!flying) {
+      photo.style.transition = animate && !reduced ? "transform .28s cubic-bezier(.32,.72,0,1)" : "none";
+      photo.style.transform = "";
+    }
   }
   function clampPan() {
     const w = photo.offsetWidth || 0;
@@ -164,63 +191,84 @@
   }
   function setSheet(open) {
     sheetOpen = !!open;
-    if (sheetOpen) fillSheet();
+    if (sheetOpen) { fillSheet(); pokeChrome(true); }
     sheet.classList.toggle("open", sheetOpen);
     sheet.inert = !sheetOpen;
     sheet.setAttribute("aria-hidden", sheetOpen ? "false" : "true");
     infoBtn.setAttribute("aria-expanded", sheetOpen ? "true" : "false");
   }
-  function syncInert() {
-    $("#screenAlbums").inert = view.screen !== "albums";
-    screenGrid.inert = view.screen === "photo";
+  function pokeChrome(hold) {
+    viewer.classList.add("show-chrome");
+    clearTimeout(chromeTimer);
+    if (hold || sheetOpen || reduced) return;
+    chromeTimer = setTimeout(() => { if (!sheetOpen) viewer.classList.remove("show-chrome"); }, 2600);
   }
-  function back() {
-    if (history.state && history.state.screen && history.state.screen !== "albums") history.back();
-    else if (view.screen === "photo") go({ screen: "grid", album: view.album, index: view.index }, "push");
-    else if (view.screen === "grid") go({ screen: "albums", album: "all", index: 0 }, "push");
+  function flyFrom(el) {
+    if (!el || reduced) return;
+    const first = el.getBoundingClientRect();
+    const last = photo.getBoundingClientRect();
+    if (last.width < 8 || first.width < 8) return;
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    const sx = first.width / last.width;
+    const sy = first.height / last.height;
+    flying = true;
+    photo.style.transformOrigin = "top left";
+    photo.style.transition = "none";
+    photo.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      photo.style.transition = "transform .52s cubic-bezier(.22,1.08,.32,1)";
+      photo.style.transform = "translate(0,0) scale(1)";
+      const done = () => { flying = false; photo.style.transformOrigin = ""; photo.removeEventListener("transitionend", done); };
+      photo.addEventListener("transitionend", done);
+      setTimeout(done, 560);
+    }));
   }
 
-  function urlFor(v) {
-    const base = location.pathname + location.search;
-    if (!v || v.screen === "albums") return base;
-    const q = new URLSearchParams();
-    q.set("a", v.album);
-    if (v.screen === "photo") {
-      const album = albumByKey(v.album);
-      const ph = album && album.photos[v.index];
-      if (ph) { q.set("p", ph.postId); q.set("k", String(ph.k)); }
-    }
-    return base + "#" + q.toString();
+  function roots() {
+    return view.screen === "collections" || view.screen === "album" || (view.screen === "photo" && view.album !== "all" && view.album !== "search")
+      ? "collections" : "library";
   }
-  function payload() {
-    return { screen: view.screen, album: view.album, index: view.index };
-  }
-  function paintChrome() {
+  function paintTabs() {
+    const tab = view.screen === "search" ? "" : roots();
+    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+    $("#searchBtn").classList.toggle("on", view.screen === "search");
+    device.classList.toggle("on-photo", view.screen === "photo");
     const album = currentAlbum();
-    document.title = view.screen === "albums" || !album ? "相簿" : album.title;
-    if (themeMeta) themeMeta.setAttribute("content", view.screen === "photo" ? "#000000" : "#f2f2f7");
-    if (album) photoBackLabel.textContent = album.title;
+    document.title = view.screen === "album" && album ? album.title : view.screen === "collections" ? "精选集" : "资料库";
+    if (themeMeta) themeMeta.setAttribute("content", view.screen === "photo" ? "#000000" : view.screen === "library" ? "#000000" : "#f5f5f7");
+    if (album && view.screen === "photo") photoBackLabel.textContent = album.title === "资料库" ? "资料库" : album.title;
+  }
+  function syncInert() {
+    library.inert = view.screen !== "library";
+    collections.inert = view.screen !== "collections";
+    albumPane.inert = view.screen !== "album";
+    searchPane.inert = view.screen !== "search";
   }
 
-  let gridTimer = 0;
+  let albumTimer = 0;
   let viewTimer = 0;
   function syncChrome(next, anim, prev) {
-    const gridOn = next.screen === "grid" || next.screen === "photo";
-    const photoOn = next.screen === "photo";
-    if (gridOn) {
-      screenGrid.hidden = false;
-      if (anim && prev === "albums" && !reduced) {
-        void screenGrid.offsetWidth;
-        requestAnimationFrame(() => device.classList.add("in-grid"));
-      } else device.classList.add("in-grid");
+    const showAlbum = next.screen === "album" || (next.screen === "photo" && next.album !== "all" && next.album !== "search");
+    library.hidden = !(next.screen === "library" || (next.screen === "photo" && (next.album === "all" || !showAlbum)));
+    collections.hidden = next.screen !== "collections";
+    searchPane.hidden = next.screen !== "search";
+    if (showAlbum) {
+      albumPane.hidden = false;
+      if (anim && prev !== "album" && prev !== "photo" && !reduced) {
+        void albumPane.offsetWidth;
+        requestAnimationFrame(() => app.classList.add("in-album"));
+      } else app.classList.add("in-album");
     } else {
-      device.classList.remove("in-grid");
-      clearTimeout(gridTimer);
-      const hide = () => { if (view.screen === "albums") screenGrid.hidden = true; };
-      if (anim && !reduced) gridTimer = setTimeout(hide, 400);
+      app.classList.remove("in-album");
+      clearTimeout(albumTimer);
+      const hide = () => { if (view.screen !== "album" && !(view.screen === "photo" && view.album !== "all")) albumPane.hidden = true; };
+      if (anim && !reduced) albumTimer = setTimeout(hide, 420);
       else hide();
     }
-    if (photoOn) {
+    const tabOn = next.screen !== "photo";
+    $("#tabbar").hidden = !tabOn;
+    if (next.screen === "photo") {
       viewer.hidden = false;
       viewer.style.transition = "";
       viewer.style.transform = "";
@@ -228,13 +276,13 @@
         void viewer.offsetWidth;
         requestAnimationFrame(() => viewer.classList.add("is-open"));
       } else viewer.classList.add("is-open");
+      pokeChrome(false);
       if (prev !== "photo") photoBack.focus({ preventScroll: true });
     } else if (prev === "photo") {
       setSheet(false);
       resetZoom(false);
       viewer.classList.remove("is-open");
-      viewer.style.transition = "";
-      viewer.style.transform = "";
+      viewer.classList.remove("show-chrome");
       clearTimeout(viewTimer);
       const hide = () => { if (view.screen !== "photo") viewer.hidden = true; };
       if (anim && !reduced) viewTimer = setTimeout(hide, 380);
@@ -242,25 +290,51 @@
     }
   }
 
+  function back() {
+    if (history.state && history.state.screen && history.state.screen !== "library") history.back();
+    else if (view.screen === "photo") go({ screen: view.album === "all" ? "library" : "album", album: view.album, index: view.index }, "push");
+    else if (view.screen !== "library") go({ screen: "library", album: "all", index: 0 }, "push");
+  }
+  function urlFor(v) {
+    const base = location.pathname + location.search;
+    if (!v || v.screen === "library") return base;
+    const q = new URLSearchParams();
+    if (v.screen === "collections") q.set("t", "collections");
+    else if (v.screen === "search") q.set("t", "search");
+    else {
+      q.set("a", v.album);
+      if (v.screen === "photo") {
+        const album = albumByKey(v.album);
+        const ph = album && album.photos[v.index];
+        if (ph) { q.set("p", ph.postId); q.set("k", String(ph.k)); }
+      }
+    }
+    return base + "#" + q.toString();
+  }
+  function payload() { return { screen: view.screen, album: view.album, index: view.index }; }
+
   function go(next, mode) {
-    const album = next.album && albumByKey(next.album) ? next.album : "all";
+    const album = next.album && albumByKey(next.album) ? next.album : (view.album || "all");
     const photos = (albumByKey(album) || { photos: [] }).photos;
     let index = next.index || 0;
     if (index < 0 || index >= photos.length) index = 0;
-    const coming = { screen: next.screen, album, index };
-    if (coming.screen !== "albums") ensureGrid(album);
+    const coming = { screen: next.screen, album: next.screen === "library" || next.screen === "collections" ? "all" : album, index };
+    if (coming.screen === "album" || (coming.screen === "photo" && coming.album !== "all" && coming.album !== "search")) ensureAlbum(coming.album);
     const prevScreen = view.screen;
+    const from = openFrom;
+    openFrom = null;
     view = coming;
     if (coming.screen === "photo") {
-      const ph = photos[index];
       resetZoom(false);
-      mountImage(ph);
+      mountImage(photos[index] || (albumByKey(coming.album) || {}).photos?.[index]);
       preload(index);
       if (sheetOpen) fillSheet();
     } else if (prevScreen === "photo") setSheet(false);
     syncChrome(coming, mode !== "replace", prevScreen);
     syncInert();
-    paintChrome();
+    paintTabs();
+    if (coming.screen === "photo" && from) requestAnimationFrame(() => flyFrom(from));
+    if (coming.screen === "search") setTimeout(() => query.focus(), 40);
     const data = payload();
     const url = urlFor(view);
     if (mode === "push") history.pushState(data, "", url);
@@ -269,8 +343,10 @@
 
   function readLocation() {
     const raw = location.hash.replace(/^#/, "");
-    if (!raw) return { screen: "albums" };
+    if (!raw) return { screen: "library" };
     const q = new URLSearchParams(raw);
+    if (q.get("t") === "collections") return { screen: "collections" };
+    if (q.get("t") === "search") return { screen: "search" };
     const pid = q.get("p");
     const kRaw = q.get("k");
     const k = kRaw == null || kRaw === "" ? null : +kRaw;
@@ -284,27 +360,42 @@
     };
     if (pid && !wanted) {
       const i = find("all");
-      return i >= 0 ? { screen: "photo", album: "all", index: i } : { screen: "albums" };
+      return i >= 0 ? { screen: "photo", album: "all", index: i } : { screen: "library" };
     }
     if (wanted && albumByKey(wanted)) {
       if (pid) {
         const i = find(wanted);
         if (i >= 0) return { screen: "photo", album: wanted, index: i };
       }
-      return { screen: "grid", album: wanted };
+      return { screen: "album", album: wanted };
     }
-    return { screen: "albums" };
+    return { screen: "library" };
+  }
+
+  function runSearch() {
+    const needle = query.value.trim().toLowerCase();
+    if (!needle) { searchAlbums.innerHTML = ""; searchGrid.innerHTML = ""; return; }
+    const albums = ALBUMS.filter((a) => a.kind !== "all" && a.title.toLowerCase().includes(needle));
+    searchAlbums.innerHTML = albums.map((a) => card(a, a.kind === "model" ? "model" : "album")).join("");
+    const hits = [];
+    const seen = new Set();
+    (albumByKey("all").photos || []).forEach((p) => {
+      if (seen.has(p.src)) return;
+      if ((p.prompt || "").toLowerCase().includes(needle)) { seen.add(p.src); hits.push(p); }
+    });
+    tiles(hits, searchGrid);
   }
 
   function step(dir) {
-    if (view.screen !== "photo" || zoom.s > 1.01) return;
+    if (view.screen !== "photo" || zoom.s > 1.01 || flying) return;
     const photos = currentAlbum().photos;
     const n = view.index + dir;
     if (n < 0 || n >= photos.length) { zoom.x = 0; zoom.y = 0; zoom.s = 1; place(true); return; }
     const token = ++slideToken;
     const w = stage.clientWidth || device.clientWidth || 320;
     zoom = { x: -dir * w, y: 0, s: 1 };
-    place(true);
+    photo.style.transition = reduced ? "none" : "transform .28s cubic-bezier(.32,.72,0,1)";
+    photo.style.transform = `translate3d(${zoom.x}px,0,0)`;
     const finish = () => {
       if (token !== slideToken) return;
       slideToken++;
@@ -312,14 +403,18 @@
       mountImage(photos[n]);
       preload(n);
       if (sheetOpen) fillSheet();
-      zoom = { x: dir * w, y: 0, s: 1 };
-      place(false);
-      requestAnimationFrame(() => { zoom.x = 0; place(true); });
+      photo.style.transition = "none";
+      photo.style.transform = `translate3d(${dir * w}px,0,0)`;
+      requestAnimationFrame(() => {
+        photo.style.transition = reduced ? "none" : "transform .28s cubic-bezier(.32,.72,0,1)";
+        photo.style.transform = "translate3d(0,0,0)";
+        zoom = { x: 0, y: 0, s: 1 };
+      });
       history.replaceState(payload(), "", urlFor(view));
     };
-    const onEnd = (e) => { if (e.target === photo) finish(); };
+    const onEnd = (e) => { if (e.target === photo && e.propertyName === "transform") finish(); };
     photo.addEventListener("transitionend", onEnd);
-    setTimeout(() => { photo.removeEventListener("transitionend", onEnd); finish(); }, reduced ? 0 : 300);
+    setTimeout(() => { photo.removeEventListener("transitionend", onEnd); finish(); }, reduced ? 0 : 320);
   }
 
   function bindStage() {
@@ -332,9 +427,8 @@
     let pinch0 = 1;
     let scale0 = 1;
     let lastTap = 0;
-
     const down = (e) => {
-      if (e.button != null && e.button !== 0) return;
+      if (flying || (e.button != null && e.button !== 0)) return;
       try { stage.setPointerCapture(e.pointerId); } catch (err) { /* already captured */ }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 1) {
@@ -357,6 +451,7 @@
         zoom.s = Math.min(4, Math.max(1, scale0 * (d / pinch0)));
         if (zoom.s === 1) { zoom.x = 0; zoom.y = 0; }
         else clampPan();
+        flying = false;
         place(false);
         moved = true;
         return;
@@ -378,6 +473,7 @@
         let x = dx;
         if ((view.index <= 0 && x > 0) || (view.index >= photos.length - 1 && x < 0)) x *= 0.32;
         zoom.x = x; zoom.y = 0; zoom.s = 1;
+        flying = false;
         place(false);
       } else if (mode === "v") {
         e.preventDefault();
@@ -388,6 +484,7 @@
         zoom.x = origin.zx + dx;
         zoom.y = origin.zy + dy;
         clampPan();
+        flying = false;
         place(false);
       }
     };
@@ -420,11 +517,12 @@
       } else if (!moved) {
         const now = performance.now();
         if (sheetOpen) { setSheet(false); lastTap = 0; }
+        else if (!viewer.classList.contains("show-chrome")) { pokeChrome(false); lastTap = 0; }
         else if (now - lastTap < 280) {
           if (zoom.s > 1) resetZoom(true);
           else { zoom.s = 2.2; zoom.x = 0; zoom.y = 0; place(true); }
           lastTap = 0;
-        } else lastTap = now;
+        } else { lastTap = now; pokeChrome(false); }
       }
       origin = null;
     };
@@ -435,20 +533,55 @@
     stage.addEventListener("contextmenu", (e) => e.preventDefault());
   }
 
+  function openTile(host, el) {
+    const album = host === libGrid ? "all" : host === albumGrid ? view.album : "search";
+    if (album === "search") {
+      const hits = [...searchGrid.querySelectorAll(".tile")];
+      const photos = hits.map((_, i) => {
+        const src = hits[i].querySelector("img").getAttribute("src");
+        return (albumByKey("all").photos || []).find((p) => p.thumb === src || p.src === src);
+      }).filter(Boolean);
+      let search = albumByKey("search");
+      if (!search) { search = { key: "search", title: "搜索", kind: "search", photos }; ALBUMS.push(search); }
+      else search.photos = photos;
+    }
+    openFrom = el;
+    go({ screen: "photo", album, index: +el.dataset.i }, "push");
+  }
+
   function bind() {
-    albumList.addEventListener("click", (e) => {
-      const b = e.target.closest(".album");
+    document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+      if (view.screen === b.dataset.tab) return;
+      go({ screen: b.dataset.tab, album: "all", index: 0 }, "push");
+    }));
+    $("#searchBtn").addEventListener("click", () => {
+      if (view.screen === "search") { query.focus(); return; }
+      go({ screen: "search", album: "all", index: 0 }, "push");
+    });
+    query.addEventListener("input", runSearch);
+    const openAlbum = (e) => {
+      const b = e.target.closest(".card");
       if (!b) return;
-      go({ screen: "grid", album: b.dataset.album, index: 0 }, "push");
-    });
-    photoGrid.addEventListener("click", (e) => {
+      go({ screen: "album", album: b.dataset.album, index: 0 }, "push");
+    };
+    modelRow.addEventListener("click", openAlbum);
+    albumRow.addEventListener("click", openAlbum);
+    searchAlbums.addEventListener("click", openAlbum);
+    libGrid.addEventListener("click", (e) => {
       const b = e.target.closest(".tile");
-      if (!b || view.screen === "photo") return;
-      go({ screen: "photo", album: view.album, index: +b.dataset.i }, "push");
+      if (b && view.screen !== "photo") openTile(libGrid, b);
     });
-    $("#gridBack").addEventListener("click", () => back());
+    albumGrid.addEventListener("click", (e) => {
+      const b = e.target.closest(".tile");
+      if (b && view.screen !== "photo") openTile(albumGrid, b);
+    });
+    searchGrid.addEventListener("click", (e) => {
+      const b = e.target.closest(".tile");
+      if (b && view.screen !== "photo") openTile(searchGrid, b);
+    });
+    $("#albumBack").addEventListener("click", () => back());
     photoBack.addEventListener("click", () => back());
-    infoBtn.addEventListener("click", (e) => { e.stopPropagation(); setSheet(!sheetOpen); });
+    infoBtn.addEventListener("click", (e) => { e.stopPropagation(); setSheet(!sheetOpen); pokeChrome(true); });
     $("#grab").addEventListener("click", () => setSheet(false));
     addEventListener("keydown", (e) => {
       const gate = $("#gate");
@@ -457,13 +590,13 @@
         if (e.key === "Escape") { if (sheetOpen) setSheet(false); else back(); }
         else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
         else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
-      } else if (view.screen === "grid" && e.key === "Escape") back();
+      } else if ((view.screen === "album" || view.screen === "search" || view.screen === "collections") && e.key === "Escape") back();
     });
     addEventListener("popstate", () => {
-      const s = history.state || { screen: "albums", album: "all", index: 0 };
-      go({ screen: s.screen || "albums", album: s.album || "all", index: s.index || 0 }, "quiet");
+      const s = history.state || { screen: "library", album: "all", index: 0 };
+      go({ screen: s.screen || "library", album: s.album || "all", index: s.index || 0 }, "quiet");
     });
-    const focusables = (root) => [...root.querySelectorAll("a[href], button")].filter((n) => !n.disabled && !n.closest("[inert]") && n.getClientRects().length);
+    const focusables = (root) => [...root.querySelectorAll("a[href], button, input")].filter((n) => !n.disabled && !n.closest("[inert]") && n.getClientRects().length);
     setSheet(false);
     addEventListener("keydown", (e) => {
       if (e.key !== "Tab") return;
@@ -507,17 +640,18 @@
     fetch("data/posts.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("posts.json " + r.status); return r.json(); }),
   ]).then(([, data]) => {
     ALBUMS = buildAlbums(data || {});
-    renderAlbums();
+    renderHome();
     bind();
     const start = readLocation();
-    history.replaceState({ screen: "albums", album: "all", index: 0 }, "", location.pathname + location.search);
-    if (start.screen === "grid") go(start, "push");
+    history.replaceState({ screen: "library", album: "all", index: 0 }, "", location.pathname + location.search);
+    if (start.screen === "collections" || start.screen === "search") go(start, "push");
+    else if (start.screen === "album") go(start, "push");
     else if (start.screen === "photo") {
-      go({ screen: "grid", album: start.album, index: 0 }, "push");
+      if (start.album !== "all") go({ screen: "album", album: start.album, index: 0 }, "push");
       go({ screen: "photo", album: start.album, index: start.index }, "push");
-    } else go({ screen: "albums", album: "all", index: 0 }, "replace");
+    } else go({ screen: "library", album: "all", index: 0 }, "replace");
   }).catch((e) => {
     console.error(e);
-    albumList.textContent = "作品数据加载失败，请稍后刷新。";
+    libGrid.textContent = "作品数据加载失败，请稍后刷新。";
   });
 })();

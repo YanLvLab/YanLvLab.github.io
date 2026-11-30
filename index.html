@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>相簿</title>
+<title>资料库</title>
 <meta name="description" content="YLL·Hara（@GenRyoma）的 AI 生图作品集：时装写真、夜拍、新中式、泳装与城市日常，每件作品附提示词。每日同步自 X。">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#07080d">
 <!-- robots:start --><!-- robots:end -->
 <link rel="canonical" href="https://yanlvlab.github.io/">
 <meta property="og:type" content="website">
@@ -27,42 +27,95 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="device" id="device">
-  <section class="screen" id="screenAlbums">
-    <div class="nav nav-large">
-      <h1>相簿</h1>
-    </div>
-    <div class="album-list" id="albumList"></div>
-  </section>
+<div class="world">
+  <div class="world-photo" id="worldPhoto" aria-hidden="true"></div>
+  <div class="world-shade" aria-hidden="true"></div>
+  <div class="handset">
+    <span class="rail rail-l" aria-hidden="true"></span>
+    <span class="rail rail-r" aria-hidden="true"></span>
+    <div class="chassis">
+      <div class="glass" id="device">
+        <div class="island" aria-hidden="true"></div>
+        <div class="app" id="app">
+          <section class="pane" id="library">
+            <div class="lib-wrap">
+              <div class="tight tight-lib" id="libGrid"></div>
+              <header class="lib-head">
+                <h1>资料库</h1>
+                <p id="libCount"></p>
+              </header>
+            </div>
+          </section>
 
-  <section class="screen screen-grid" id="screenGrid" hidden>
-    <div class="nav nav-compact">
-      <button type="button" class="back" id="gridBack">
-        <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>相簿</span>
-      </button>
-      <h1 id="gridTitle"></h1>
-      <span class="nav-balance" aria-hidden="true"></span>
-    </div>
-    <div class="photo-grid" id="photoGrid"></div>
-  </section>
+          <section class="pane pane-light" id="collections" hidden>
+            <header class="col-head"><h1>精选集</h1></header>
+            <section class="block">
+              <h2 class="sec">模特 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
+              <div class="row" id="modelRow"></div>
+            </section>
+            <section class="block">
+              <h2 class="sec">相簿 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
+              <div class="row" id="albumRow"></div>
+            </section>
+          </section>
 
-  <section class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="照片">
-    <div class="stage" id="stage">
-      <img id="photo" alt="" draggable="false">
+          <section class="pane pane-light" id="album" hidden>
+            <header class="album-bar">
+              <button type="button" class="lg glass-dot" id="albumBack" aria-label="返回">
+                <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <h1 id="albumTitle"></h1>
+              <span></span>
+            </header>
+            <div class="tight" id="albumGrid"></div>
+          </section>
+
+          <section class="pane pane-light" id="searchPane" hidden>
+            <header class="search-head">
+              <label class="lg search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="搜索">
+              </label>
+            </header>
+            <div class="row" id="searchAlbums"></div>
+            <div class="tight" id="searchGrid"></div>
+          </section>
+
+          <nav class="tabbar" id="tabbar">
+            <div class="lg tab-pill">
+              <button type="button" class="tab on" data-tab="library">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 16.5 10.2 19.2a1.6 1.6 0 0 0 2.5 0L21 9.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="9.5" y="8.2" width="11.5" height="10.2" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                <span>资料库</span>
+              </button>
+              <button type="button" class="tab" data-tab="collections">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 8V6.8A2.2 2.2 0 0 1 9.2 4.6h5.6A2.2 2.2 0 0 1 17 6.8V8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                <span>精选集</span>
+              </button>
+            </div>
+            <button type="button" class="lg search-btn" id="searchBtn" aria-label="搜索">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+          </nav>
+
+          <section class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="照片">
+            <div class="stage" id="stage"><img id="photo" alt="" draggable="false"></div>
+            <div class="viewer-bar">
+              <button type="button" class="lg glass-pill" id="photoBack">
+                <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span id="photoBackLabel"></span>
+              </button>
+              <button type="button" class="lg glass-dot bang" id="infoBtn" aria-expanded="false">!</button>
+            </div>
+            <div class="sheet" id="sheet" aria-hidden="true">
+              <button type="button" class="grab" id="grab" aria-label="关闭"></button>
+              <div class="sheet-body" id="sheetBody"></div>
+            </div>
+          </section>
+        </div>
+        <div class="home-ind" aria-hidden="true"></div>
+      </div>
     </div>
-    <div class="viewer-bar">
-      <button type="button" class="back light" id="photoBack">
-        <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span id="photoBackLabel"></span>
-      </button>
-      <button type="button" class="bang" id="infoBtn" aria-expanded="false">!</button>
-    </div>
-    <div class="sheet" id="sheet" aria-hidden="true">
-      <button type="button" class="grab" id="grab" aria-label="关闭"></button>
-      <div class="sheet-body" id="sheetBody"></div>
-    </div>
-  </section>
+  </div>
 </div>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateText" hidden>
