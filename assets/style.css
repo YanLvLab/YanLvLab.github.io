@@ -151,6 +151,7 @@ input { font-size: 17px; }
   letter-spacing: -.02em;
 }
 .sec svg { width: 11px; height: 18px; display: block; }
+.row-wrap { position: relative; }
 .row {
   display: flex;
   gap: 12px;
@@ -159,7 +160,52 @@ input { font-size: 17px; }
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
+.row-wrap .row { padding-bottom: 34px; }
 .row::-webkit-scrollbar { display: none; }
+.swipe {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.swipe-chevs {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 5px 11px 5px 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, .46);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .32), 0 1px 4px rgba(0, 0, 0, .14);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.swipe-chevs i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(255, 255, 255, .78);
+  border-bottom: 2px solid rgba(255, 255, 255, .78);
+  border-radius: 1px;
+  transform: rotate(-45deg);
+}
+.swipe-chevs::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95), transparent);
+  animation: swipe-shine 1.9s ease-in-out infinite;
+}
+@keyframes swipe-shine {
+  0%, 8% { transform: translateX(0); }
+  62%, 100% { transform: translateX(380%); }
+}
 .card {
   appearance: none;
   position: relative;

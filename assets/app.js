@@ -162,8 +162,10 @@
     if (view.screen === "album") ensureAlbum(view.album);
   }
 
-  /* Square tiles use object-fit: cover. A face box keeps that face inside the
-     visible window; lying and off-center portraits are not assumed to be at the top. */
+  /* Cover crops use object-fit: cover. Square tiles and album covers share a
+     square window; model cards are 210×250. A face box keeps that face inside
+     the window. No face (null) stays centered. */
+  const MODEL_FRAME = 210 / 250;
   function stemOf(src) {
     const base = String(src || "").split("/").pop() || "";
     return base.replace(/\.(webp|jpe?g|png)$/i, "");
@@ -175,13 +177,14 @@
     if (RUNTIME.has(stem)) return RUNTIME.get(stem);
     return undefined;
   }
-  function coverPosition(box, imgW, imgH) {
+  function coverPosition(box, imgW, imgH, viewAR) {
     if (!box || !(imgW > 0) || !(imgH > 0)) return "";
     const imgAR = imgW / imgH;
+    const frame = viewAR > 0 ? viewAR : 1;
     let vw;
     let vh;
-    if (imgAR > 1) { vh = 1; vw = 1 / imgAR; }
-    else { vw = 1; vh = imgAR; }
+    if (imgAR > frame) { vh = 1; vw = frame / imgAR; }
+    else { vw = 1; vh = imgAR / frame; }
     const x = +box[0], y = +box[1], bw = +box[2], bh = +box[3];
     if (!(bw > 0) || !(bh > 0)) return "";
     const x0 = x - bw * 0.2, y0 = y - bh * 0.2, x1 = x + bw * 1.2, y1 = y + bh * 1.2;
@@ -205,12 +208,15 @@
     const yp = Math.max(0, Math.min(100, pos(wy, vh)));
     return xp.toFixed(2) + "% " + yp.toFixed(2) + "%";
   }
-  function frameAttr(p) {
+  function frameAttr(p, viewAR) {
     const box = boxFor(p.thumb);
     const use = box === undefined ? boxFor(p.src) : box;
     if (!use) return "";
-    const pos = coverPosition(use, p.w, p.h);
+    const pos = coverPosition(use, p.w, p.h, viewAR);
     return pos ? ` style="object-position:${pos}"` : "";
+  }
+  function frameOf(el) {
+    return el && el.closest && el.closest(".card.model") ? MODEL_FRAME : 1;
   }
   function detector() {
     if (faceDet !== undefined) return Promise.resolve(faceDet);
@@ -258,10 +264,10 @@
       if (!best || !(w > 0) || !(h > 0)) { RUNTIME.set(stem, null); return; }
       const box = [best.x / w, best.y / h, best.width / w, best.height / h];
       RUNTIME.set(stem, box);
-      const pos = coverPosition(box, w, h);
-      if (!pos) return;
-      document.querySelectorAll(".tile img").forEach((el) => {
-        if (stemOf(el.getAttribute("src")) === stem) el.style.objectPosition = pos;
+      document.querySelectorAll(".tile img, .card img").forEach((el) => {
+        if (stemOf(el.getAttribute("src")) !== stem) return;
+        const pos = coverPosition(box, w, h, frameOf(el));
+        if (pos) el.style.objectPosition = pos;
       });
     } catch (e) {
       RUNTIME.set(stem, null);
@@ -286,8 +292,9 @@
   }
 
   function card(a, kind) {
-    const eager = kind === "model" ? ' loading="eager"' : ' loading="lazy"';
-    return `<button type="button" class="card ${kind}" data-album="${esc(a.key)}"><img src="${esc(a.photos[0].thumb)}" alt="" decoding="async"${eager}><b>${esc(a.title)}</b><i>${a.photos.length.toLocaleString("zh-CN")}</i></button>`;
+    const p = a.photos[0];
+    const frame = kind === "model" ? MODEL_FRAME : 1;
+    return `<button type="button" class="card ${kind}" data-album="${esc(a.key)}"><img src="${esc(p.thumb)}" alt="" decoding="async"${frameAttr(p, frame)} loading="eager"><b>${esc(a.title)}</b><i>${a.photos.length.toLocaleString("zh-CN")}</i></button>`;
   }
   function tiles(photos, host) {
     host.innerHTML = photos.map((p, i) => (
@@ -295,12 +302,24 @@
     )).join("");
     scanFaces(host);
   }
+  function syncSwipes() {
+    document.querySelectorAll(".row-wrap").forEach((wrap) => {
+      const row = $(".row", wrap);
+      const hint = $(".swipe", wrap);
+      if (!row || !hint) return;
+      if (wrap.closest("[hidden]")) { hint.hidden = true; return; }
+      hint.hidden = row.scrollWidth - row.clientWidth - row.scrollLeft <= 24;
+    });
+  }
   function renderHome() {
     const all = albumByKey("all");
     libCount.textContent = all ? String(all.photos.length.toLocaleString("zh-CN")) : "";
     tiles(all ? all.photos : [], libGrid);
     modelRow.innerHTML = models().map((a) => card(a, "model")).join("");
     albumRow.innerHTML = themes().map((a) => card(a, "album")).join("");
+    scanFaces(modelRow);
+    scanFaces(albumRow);
+    syncSwipes();
     const hero = all && all.photos[0];
     if (hero) $("#worldPhoto").style.backgroundImage = `url("${hero.thumb}")`;
   }
@@ -434,6 +453,7 @@
     }
     const tabOn = next.screen !== "photo";
     $("#tabbar").hidden = !tabOn;
+    if (next.screen === "collections") requestAnimationFrame(syncSwipes);
     if (next.screen === "photo") {
       viewer.hidden = false;
       viewer.style.transition = "";
@@ -554,6 +574,7 @@
     if (!needle) { searchAlbums.innerHTML = ""; searchGrid.innerHTML = ""; return; }
     const albums = ALBUMS.filter((a) => a.kind !== "all" && a.title.toLowerCase().includes(needle));
     searchAlbums.innerHTML = albums.map((a) => card(a, a.kind === "model" ? "model" : "album")).join("");
+    scanFaces(searchAlbums);
     const hits = [];
     const seen = new Set();
     (albumByKey("all").photos || []).forEach((p) => {
@@ -742,6 +763,9 @@
     };
     modelRow.addEventListener("click", openAlbum);
     albumRow.addEventListener("click", openAlbum);
+    modelRow.addEventListener("scroll", syncSwipes, { passive: true });
+    albumRow.addEventListener("scroll", syncSwipes, { passive: true });
+    addEventListener("resize", syncSwipes);
     searchAlbums.addEventListener("click", openAlbum);
     libGrid.addEventListener("click", (e) => {
       const b = e.target.closest(".tile");
