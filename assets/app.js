@@ -84,9 +84,16 @@
     return out;
   };
 
-  /* Same visible set as the previous halls and model galleries.
-     in_feed pictures stay in their category. image_models pictures stay in that model album.
-     所有照片 is the union. Secondary series tags are not extra albums. */
+  /* in_feed pictures stay in their category. image_models pictures stay in that model album.
+     Unprompted Echoes (灵感回响, in_feed false, no model) join that album only.
+     资料库 is the theme feed plus model galleries, without those Echoes.
+     Secondary series tags are not extra albums. */
+  function echoOffLibrary(p) {
+    if (!p || p.in_feed !== false || categoryOf(p) !== "灵感回响") return false;
+    if ((p.models || []).some(Boolean)) return false;
+    if ((p.image_models || []).some(Boolean)) return false;
+    return true;
+  }
   function buildAlbums(data) {
     const posts = (data.posts || [])
       .filter((p) => p && p.id && p.images && p.images.length && !p.suppressed)
@@ -98,6 +105,13 @@
       const name = categoryOf(p);
       if (!groups.has(name)) groups.set(name, []);
       groups.get(name).push(p);
+    });
+    const echoSrc = new Set();
+    posts.forEach((p) => {
+      if (!echoOffLibrary(p)) return;
+      if (!groups.has("灵感回响")) groups.set("灵感回响", []);
+      groups.get("灵感回响").push(p);
+      (p.images || []).forEach((src) => echoSrc.add(src));
     });
     groups.forEach((_, name) => { if (!order.includes(name)) order.push(name); });
     const models = (data.models_index || []).map((m) => m && m.zh).filter(Boolean);
@@ -118,7 +132,7 @@
     const seen = new Set();
     const all = [];
     const push = (ph) => { if (seen.has(ph.src)) return; seen.add(ph.src); all.push(ph); };
-    themes.forEach((a) => a.photos.forEach(push));
+    themes.forEach((a) => a.photos.forEach((ph) => { if (!echoSrc.has(ph.src)) push(ph); }));
     galleries.forEach((a) => a.photos.forEach(push));
     all.sort(newest);
     const albums = [{ key: "all", title: "资料库", kind: "all", photos: all }, ...themes, ...galleries];
