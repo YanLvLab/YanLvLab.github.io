@@ -204,6 +204,8 @@ input { font-size: 17px; }
   position: relative;
   overscroll-behavior-x: contain;
 }
+/* Model covers use the same inset. Padding on the wrap stays put under scroll-snap. */
+.block:not(.block-albums) > .row-wrap { padding-inline: 16px; }
 .row-wrap { position: relative; }
 .row {
   display: flex;
@@ -213,7 +215,7 @@ input { font-size: 17px; }
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
-.row-wrap.has-swipe .row { padding-bottom: 34px; }
+#modelRow { padding-inline: 0; }
 .row::-webkit-scrollbar { display: none; }
 .swipe {
   position: absolute;
