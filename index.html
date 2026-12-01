@@ -61,11 +61,18 @@
 
           <section class="pane pane-light" id="album" hidden>
             <header class="album-bar">
-              <button type="button" class="lg glass-dot" id="albumBack" aria-label="返回">
-                <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
-              <h1 id="albumTitle"></h1>
-              <span></span>
+              <div class="album-top">
+                <button type="button" class="lg glass-dot" id="albumBack" aria-label="返回">
+                  <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <h1 id="albumTitle"></h1>
+                <span></span>
+              </div>
+              <div class="lg sort" id="albumSort" role="group" aria-label="排序">
+                <button type="button" data-sort="time" data-dir="new" aria-pressed="true">时间早晚</button>
+                <button type="button" data-sort="hot" aria-pressed="false">曝光</button>
+                <button type="button" data-sort="likes" aria-pressed="false">点赞量</button>
+              </div>
             </header>
             <div class="tight" id="albumGrid"></div>
           </section>

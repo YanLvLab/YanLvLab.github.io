@@ -39,8 +39,14 @@
   let zoom = { x: 0, y: 0, s: 1 };
   let slideToken = 0;
   let flying = false;
-  let chromeTimer = 0;
   let openFrom = null;
+  let sortKey = "time";
+  let timeDir = "new";
+  const FACES = Object.create(null);
+  const RUNTIME = new Map();
+  const faceQueue = [];
+  let faceBusy = 0;
+  let faceDet;
 
   const categoryOf = (p) => {
     if (p.category && !NEVER.has(p.category)) return p.category;
@@ -48,8 +54,10 @@
     return ser || "城市日常";
   };
   const newest = (a, b) => String(b.postId).localeCompare(String(a.postId), "en", { numeric: true }) || a.k - b.k;
+  const num = (v) => (typeof v === "number" && isFinite(v) ? v : 0);
   const photoOf = (p, k) => {
     const m = (p.media && p.media[k]) || {};
+    const metrics = p.metrics || {};
     return {
       postId: String(p.id),
       k,
@@ -58,6 +66,8 @@
       w: +m.w || 0,
       h: +m.h || 0,
       prompt: typeof p.prompt === "string" ? p.prompt : "",
+      impressions: num(metrics.impressions),
+      likes: num(metrics.likes),
     };
   };
   const photosOf = (posts) => {
@@ -104,7 +114,9 @@
     themes.forEach((a) => a.photos.forEach(push));
     galleries.forEach((a) => a.photos.forEach(push));
     all.sort(newest);
-    return [{ key: "all", title: "资料库", kind: "all", photos: all }, ...themes, ...galleries];
+    const albums = [{ key: "all", title: "资料库", kind: "all", photos: all }, ...themes, ...galleries];
+    albums.forEach((a) => { a.raw = a.photos.slice(); });
+    return albums;
   }
 
   const albumByKey = (key) => ALBUMS.find((a) => a.key === key) || null;
@@ -116,14 +128,172 @@
   const themes = () => ALBUMS.filter((a) => a.kind === "theme");
   const models = () => ALBUMS.filter((a) => a.kind === "model");
 
+  function sortCmp(a, b) {
+    if (sortKey === "hot" || sortKey === "likes") {
+      const key = sortKey === "hot" ? "impressions" : "likes";
+      const d = (b[key] || 0) - (a[key] || 0);
+      if (d) return d;
+    } else if (timeDir === "old") return -newest(a, b);
+    return newest(a, b);
+  }
+  function ordered(album) {
+    const src = (album && album.raw) || (album && album.photos) || [];
+    if (!album || album.kind === "all" || album.kind === "search") return src;
+    const out = src.slice();
+    out.sort(sortCmp);
+    return out;
+  }
+  function paintSort() {
+    document.querySelectorAll("#albumSort [data-sort]").forEach((b) => {
+      const on = b.dataset.sort === sortKey;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      if (b.dataset.sort === "time") b.dataset.dir = timeDir;
+    });
+  }
+  function chooseSort(key) {
+    if (key === "time") {
+      if (sortKey === "time") timeDir = timeDir === "old" ? "new" : "old";
+      else sortKey = "time";
+    } else if (key === "hot" || key === "likes") {
+      if (sortKey === key) return;
+      sortKey = key;
+    } else return;
+    paintSort();
+    if (view.screen === "album") ensureAlbum(view.album);
+  }
+
+  /* Square tiles use object-fit: cover. A face box keeps that face inside the
+     visible window; lying and off-center portraits are not assumed to be at the top. */
+  function stemOf(src) {
+    const base = String(src || "").split("/").pop() || "";
+    return base.replace(/\.(webp|jpe?g|png)$/i, "");
+  }
+  function boxFor(src) {
+    const stem = stemOf(src);
+    if (!stem) return undefined;
+    if (Object.prototype.hasOwnProperty.call(FACES, stem)) return FACES[stem];
+    if (RUNTIME.has(stem)) return RUNTIME.get(stem);
+    return undefined;
+  }
+  function coverPosition(box, imgW, imgH) {
+    if (!box || !(imgW > 0) || !(imgH > 0)) return "";
+    const imgAR = imgW / imgH;
+    let vw;
+    let vh;
+    if (imgAR > 1) { vh = 1; vw = 1 / imgAR; }
+    else { vw = 1; vh = imgAR; }
+    const x = +box[0], y = +box[1], bw = +box[2], bh = +box[3];
+    if (!(bw > 0) || !(bh > 0)) return "";
+    const x0 = x - bw * 0.2, y0 = y - bh * 0.2, x1 = x + bw * 1.2, y1 = y + bh * 1.2;
+    let wx = x + bw / 2 - vw / 2;
+    let wy = y + bh / 2 - vh / 2;
+    const fit = (origin, size, a, b, limit) => {
+      if (b - a >= size) origin = (a + b) / 2 - size / 2;
+      else {
+        if (a < origin) origin = a;
+        if (b > origin + size) origin = b - size;
+      }
+      if (origin < 0) origin = 0;
+      const max = limit - size;
+      if (origin > max) origin = max > 0 ? max : 0;
+      return origin;
+    };
+    wx = fit(wx, vw, Math.max(0, x0), Math.min(1, x1), 1);
+    wy = fit(wy, vh, Math.max(0, y0), Math.min(1, y1), 1);
+    const pos = (origin, vis) => (vis >= 0.999 ? 50 : (origin / (1 - vis)) * 100);
+    const xp = Math.max(0, Math.min(100, pos(wx, vw)));
+    const yp = Math.max(0, Math.min(100, pos(wy, vh)));
+    return xp.toFixed(2) + "% " + yp.toFixed(2) + "%";
+  }
+  function frameAttr(p) {
+    const box = boxFor(p.thumb);
+    const use = box === undefined ? boxFor(p.src) : box;
+    if (!use) return "";
+    const pos = coverPosition(use, p.w, p.h);
+    return pos ? ` style="object-position:${pos}"` : "";
+  }
+  function detector() {
+    if (faceDet !== undefined) return Promise.resolve(faceDet);
+    if (typeof FaceDetector !== "function") { faceDet = null; return Promise.resolve(null); }
+    try { faceDet = new FaceDetector({ fastMode: false, maxDetectedFaces: 5 }); }
+    catch (e) { faceDet = null; }
+    return Promise.resolve(faceDet);
+  }
+  function pumpFaces() {
+    while (faceBusy < 2 && faceQueue.length) {
+      const img = faceQueue.shift();
+      faceBusy++;
+      detectFace(img).finally(() => { faceBusy--; pumpFaces(); });
+    }
+  }
+  function enqueueFace(img) {
+    const stem = stemOf(img.getAttribute("src"));
+    if (!stem || Object.prototype.hasOwnProperty.call(FACES, stem) || RUNTIME.has(stem) || img.dataset.face === "q") return;
+    img.dataset.face = "q";
+    faceQueue.push(img);
+    pumpFaces();
+  }
+  async function detectFace(img) {
+    const stem = stemOf(img.getAttribute("src"));
+    if (!stem || Object.prototype.hasOwnProperty.call(FACES, stem) || RUNTIME.has(stem)) return;
+    const det = await detector();
+    if (!det) { RUNTIME.set(stem, null); return; }
+    try {
+      if (!img.complete || !img.naturalWidth) {
+        await new Promise((res, rej) => {
+          img.addEventListener("load", res, { once: true });
+          img.addEventListener("error", rej, { once: true });
+        });
+      }
+      const found = await det.detect(img);
+      if (!found || !found.length) { RUNTIME.set(stem, null); return; }
+      const w = img.naturalWidth, h = img.naturalHeight;
+      let best = null, area = 0;
+      found.forEach((f) => {
+        const b = f.boundingBox;
+        if (!b) return;
+        const a = b.width * b.height;
+        if (a > area) { area = a; best = b; }
+      });
+      if (!best || !(w > 0) || !(h > 0)) { RUNTIME.set(stem, null); return; }
+      const box = [best.x / w, best.y / h, best.width / w, best.height / h];
+      RUNTIME.set(stem, box);
+      const pos = coverPosition(box, w, h);
+      if (!pos) return;
+      document.querySelectorAll(".tile img").forEach((el) => {
+        if (stemOf(el.getAttribute("src")) === stem) el.style.objectPosition = pos;
+      });
+    } catch (e) {
+      RUNTIME.set(stem, null);
+    }
+  }
+  function scanFaces(host) {
+    host.querySelectorAll("img").forEach((img) => {
+      const box = boxFor(img.getAttribute("src"));
+      if (box) return;
+      if (box === null) return;
+      enqueueFace(img);
+    });
+  }
+  function takeFaces(data) {
+    const map = data && data.faces && typeof data.faces === "object" ? data.faces : null;
+    if (!map) return;
+    Object.keys(map).forEach((k) => {
+      if (!k || k.charAt(0) === "_") return;
+      const v = map[k];
+      FACES[k] = Array.isArray(v) && v.length === 4 ? v : null;
+    });
+  }
+
   function card(a, kind) {
     const eager = kind === "model" ? ' loading="eager"' : ' loading="lazy"';
     return `<button type="button" class="card ${kind}" data-album="${esc(a.key)}"><img src="${esc(a.photos[0].thumb)}" alt="" decoding="async"${eager}><b>${esc(a.title)}</b><i>${a.photos.length.toLocaleString("zh-CN")}</i></button>`;
   }
   function tiles(photos, host) {
     host.innerHTML = photos.map((p, i) => (
-      `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt="" loading="lazy" decoding="async"></button>`
+      `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt=""${frameAttr(p)} loading="lazy" decoding="async"></button>`
     )).join("");
+    scanFaces(host);
   }
   function renderHome() {
     const all = albumByKey("all");
@@ -138,8 +308,10 @@
     const album = albumByKey(key);
     if (!album) return;
     albumTitle.textContent = album.title;
-    if (renderedKey === key) return;
-    renderedKey = key;
+    const sig = key + "\0" + sortKey + "\0" + timeDir;
+    if (renderedKey === sig) return;
+    renderedKey = sig;
+    album.photos = ordered(album);
     tiles(album.photos, albumGrid);
     albumPane.scrollTop = 0;
   }
@@ -191,17 +363,11 @@
   }
   function setSheet(open) {
     sheetOpen = !!open;
-    if (sheetOpen) { fillSheet(); pokeChrome(true); }
+    if (sheetOpen) fillSheet();
     sheet.classList.toggle("open", sheetOpen);
     sheet.inert = !sheetOpen;
     sheet.setAttribute("aria-hidden", sheetOpen ? "false" : "true");
     infoBtn.setAttribute("aria-expanded", sheetOpen ? "true" : "false");
-  }
-  function pokeChrome(hold) {
-    viewer.classList.add("show-chrome");
-    clearTimeout(chromeTimer);
-    if (hold || sheetOpen || reduced) return;
-    chromeTimer = setTimeout(() => { if (!sheetOpen) viewer.classList.remove("show-chrome"); }, 2600);
   }
   function flyFrom(el) {
     if (!el || reduced) return;
@@ -276,13 +442,11 @@
         void viewer.offsetWidth;
         requestAnimationFrame(() => viewer.classList.add("is-open"));
       } else viewer.classList.add("is-open");
-      pokeChrome(false);
       if (prev !== "photo") photoBack.focus({ preventScroll: true });
     } else if (prev === "photo") {
       setSheet(false);
       resetZoom(false);
       viewer.classList.remove("is-open");
-      viewer.classList.remove("show-chrome");
       clearTimeout(viewTimer);
       const hide = () => { if (view.screen !== "photo") viewer.hidden = true; };
       if (anim && !reduced) viewTimer = setTimeout(hide, 380);
@@ -311,15 +475,28 @@
     }
     return base + "#" + q.toString();
   }
-  function payload() { return { screen: view.screen, album: view.album, index: view.index }; }
+  function payload() {
+    const data = { screen: view.screen, album: view.album, index: view.index };
+    if (view.screen === "photo") {
+      const ph = currentPhoto();
+      if (ph) { data.postId = ph.postId; data.k = ph.k; }
+    }
+    return data;
+  }
 
   function go(next, mode) {
     const album = next.album && albumByKey(next.album) ? next.album : (view.album || "all");
-    const photos = (albumByKey(album) || { photos: [] }).photos;
+    const comingAlbum = next.screen === "library" || next.screen === "collections" ? "all" : album;
+    if (next.screen === "album" || (next.screen === "photo" && comingAlbum !== "all" && comingAlbum !== "search")) ensureAlbum(comingAlbum);
+    const photos = (albumByKey(comingAlbum) || { photos: [] }).photos;
     let index = next.index || 0;
+    if (next.postId && photos.length) {
+      let found = photos.findIndex((p) => p.postId === String(next.postId) && (next.k == null || p.k === next.k));
+      if (found < 0) found = photos.findIndex((p) => p.postId === String(next.postId));
+      if (found >= 0) index = found;
+    }
     if (index < 0 || index >= photos.length) index = 0;
-    const coming = { screen: next.screen, album: next.screen === "library" || next.screen === "collections" ? "all" : album, index };
-    if (coming.screen === "album" || (coming.screen === "photo" && coming.album !== "all" && coming.album !== "search")) ensureAlbum(coming.album);
+    const coming = { screen: next.screen, album: comingAlbum, index };
     const prevScreen = view.screen;
     const from = openFrom;
     openFrom = null;
@@ -517,12 +694,11 @@
       } else if (!moved) {
         const now = performance.now();
         if (sheetOpen) { setSheet(false); lastTap = 0; }
-        else if (!viewer.classList.contains("show-chrome")) { pokeChrome(false); lastTap = 0; }
         else if (now - lastTap < 280) {
           if (zoom.s > 1) resetZoom(true);
           else { zoom.s = 2.2; zoom.x = 0; zoom.y = 0; place(true); }
           lastTap = 0;
-        } else { lastTap = now; pokeChrome(false); }
+        } else lastTap = now;
       }
       origin = null;
     };
@@ -580,8 +756,14 @@
       if (b && view.screen !== "photo") openTile(searchGrid, b);
     });
     $("#albumBack").addEventListener("click", () => back());
+    $("#albumSort").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sort]");
+      if (!b) return;
+      chooseSort(b.dataset.sort);
+    });
+    paintSort();
     photoBack.addEventListener("click", () => back());
-    infoBtn.addEventListener("click", (e) => { e.stopPropagation(); setSheet(!sheetOpen); pokeChrome(true); });
+    infoBtn.addEventListener("click", (e) => { e.stopPropagation(); setSheet(!sheetOpen); });
     $("#grab").addEventListener("click", () => setSheet(false));
     addEventListener("keydown", (e) => {
       const gate = $("#gate");
@@ -594,7 +776,7 @@
     });
     addEventListener("popstate", () => {
       const s = history.state || { screen: "library", album: "all", index: 0 };
-      go({ screen: s.screen || "library", album: s.album || "all", index: s.index || 0 }, "quiet");
+      go({ screen: s.screen || "library", album: s.album || "all", index: s.index || 0, postId: s.postId, k: s.k }, "quiet");
     });
     const focusables = (root) => [...root.querySelectorAll("a[href], button, input")].filter((n) => !n.disabled && !n.closest("[inert]") && n.getClientRects().length);
     setSheet(false);
@@ -635,10 +817,13 @@
   if (history.scrollRestoration) history.scrollRestoration = "manual";
   const cfgP = fetch("site.config.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null)
     .then((c) => { gate(c && typeof c === "object" ? c : null); return c; });
+  const focalP = fetch("data/focal.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null);
   Promise.all([
     cfgP,
     fetch("data/posts.json", { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error("posts.json " + r.status); return r.json(); }),
-  ]).then(([, data]) => {
+    focalP,
+  ]).then(([, data, focal]) => {
+    takeFaces(focal);
     ALBUMS = buildAlbums(data || {});
     renderHome();
     bind();
