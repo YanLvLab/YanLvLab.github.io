@@ -51,18 +51,30 @@
             <header class="col-head"><h1>精选集</h1></header>
             <section class="block">
               <h2 class="sec">模特 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
-              <div class="row-wrap">
+              <div class="row-wrap has-swipe">
                 <div class="row" id="modelRow"></div>
                 <div class="swipe" hidden aria-hidden="true"><span class="swipe-chevs"><i></i><i></i><i></i></span></div>
               </div>
             </section>
-            <section class="block">
-              <h2 class="sec">相簿 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></h2>
+            <section class="block block-albums" id="albumBlock">
+              <h2 class="sec"><button type="button" class="sec-hit" id="albumAll">相簿 <svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 2.2 9.5 10 3 17.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>
               <div class="row-wrap">
                 <div class="row" id="albumRow"></div>
-                <div class="swipe" hidden aria-hidden="true"><span class="swipe-chevs"><i></i><i></i><i></i></span></div>
               </div>
             </section>
+          </section>
+
+          <section class="pane pane-light" id="albums" hidden>
+            <header class="album-bar">
+              <div class="album-top">
+                <button type="button" class="lg glass-dot" id="albumsBack" aria-label="返回">
+                  <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <h1>相簿</h1>
+                <span></span>
+              </div>
+            </header>
+            <div class="album-board" id="albumBoard"></div>
           </section>
 
           <section class="pane pane-light" id="album" hidden>

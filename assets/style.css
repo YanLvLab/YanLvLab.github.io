@@ -151,6 +151,45 @@ input { font-size: 17px; }
   letter-spacing: -.02em;
 }
 .sec svg { width: 11px; height: 18px; display: block; }
+.block-albums {
+  position: relative;
+  margin: 18px 14px 0;
+  padding-bottom: 4px;
+  overflow: hidden;
+  border-radius: 26px;
+  cursor: pointer;
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, .96), rgba(255, 255, 255, .78) 46%, rgba(246, 246, 250, .7));
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .98),
+    inset 0 0 0 .5px rgba(255, 255, 255, .72),
+    0 0 0 1px rgba(60, 60, 67, .07),
+    0 16px 36px rgba(60, 60, 67, .1);
+}
+.block-albums > .sec { display: block; padding: 0; }
+.sec-hit {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  margin: 0;
+  padding: 16px 16px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+.sec-hit:active { opacity: .45; }
+.block-albums .row { padding: 2px 12px 16px; gap: 10px; }
 .row-wrap { position: relative; }
 .row {
   display: flex;
@@ -160,7 +199,7 @@ input { font-size: 17px; }
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
-.row-wrap .row { padding-bottom: 34px; }
+.row-wrap.has-swipe .row { padding-bottom: 34px; }
 .row::-webkit-scrollbar { display: none; }
 .swipe {
   position: absolute;
@@ -306,11 +345,26 @@ input { font-size: 17px; }
   letter-spacing: -.02em;
 }
 #album {
-  z-index: 2;
+  z-index: 3;
   transform: translateX(104%);
   transition: transform .48s var(--spring);
 }
 .app.in-album #album { transform: none; }
+#album.zoom, #albums.zoom { transition: none !important; }
+#albums { z-index: 2; }
+.album-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  padding: 2px 16px calc(var(--sab) + 112px);
+}
+.album-board .card.album {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 18px;
+}
+.app.is-zooming { pointer-events: none; }
 
 .search-head { padding: calc(var(--sat) + 10px) 16px 12px; }
 .search-wrap {
