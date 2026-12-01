@@ -56,16 +56,19 @@ def main():
     feed = [p for p in new["posts"] if p.get("in_feed") is not False and not p.get("suppressed")]
     assert len(old["posts"]) == 152
     assert len(pre["posts"]) == 192
-    assert len(new["posts"]) == 412
+    assert len(new["posts"]) == 417
     assert len(feed) == 311
-    assert sum(len(p["images"]) for p in new["posts"]) == 556
+    assert sum(len(p["images"]) for p in new["posts"]) == 565
     echoes = [p for p in new["posts"] if p.get("category") == "灵感回响"]
-    assert len(echoes) == 63 and sum(len(p["images"]) for p in echoes) == 80
+    assert len(echoes) == 64 and sum(len(p["images"]) for p in echoes) == 81
     wind = new_posts["2127426385065152896"]
-    assert wind["category"] == "灵感回响" and wind["in_feed"] is False and not wind.get("prompt")
-    assert wind["models"] == [] and wind["image_models"] == [None]
-    assert os.path.isfile(wind["images"][0]) and os.path.isfile(wind["thumbs"][0])
-    assert all(p.get("in_feed") is True and not p.get("prompt") for p in echoes if p["id"] != wind["id"])
+    glance = new_posts["2127588509167005920"]
+    for quiet in (wind, glance):
+        assert quiet["category"] == "灵感回响" and quiet["in_feed"] is False and not quiet.get("prompt")
+        assert quiet["models"] == [] and quiet["image_models"] == [None]
+        assert os.path.isfile(quiet["images"][0]) and os.path.isfile(quiet["thumbs"][0])
+    quiet_ids = {wind["id"], glance["id"]}
+    assert all(p.get("in_feed") is True and not p.get("prompt") for p in echoes if p["id"] not in quiet_ids)
     assert "2121985063353237859" not in new_posts
     violet = new_posts["2121647597672669387"]
     assert violet["media"][0]["src"].endswith("HXLOH6CaUAAhqJE.jpg")
@@ -77,7 +80,18 @@ def main():
     mirror = new_posts["2124868239339753937"]
     assert mirror["in_feed"] is True and mirror["category"] == "内衣私房" and mirror["category"] not in ("其他", "偏殿")
     gallery = Counter(lab for p in new["posts"] for lab in (p.get("image_models") or []) if lab)
-    assert gallery["韩书允"] == 131 and gallery["林知夏"] == 40 and gallery["姜宥娜"] == 29
+    assert gallery["韩书允"] == 132 and gallery["林知夏"] == 44 and gallery["姜宥娜"] == 32
+    han = new_posts["2127620386842149316"]
+    assert han["image_models"] == ["韩书允"] and han["in_feed"] is False and not han.get("prompt")
+    lin_morning = new_posts["2127600058791338303"]
+    assert lin_morning["image_models"] == ["林知夏", "林知夏", "林知夏"] and lin_morning["in_feed"] is False and not lin_morning.get("prompt")
+    lin_latte = new_posts["2127561314566353288"]
+    assert lin_latte["image_models"] == ["林知夏"] and lin_latte["in_feed"] is False and not lin_latte.get("prompt")
+    kang = new_posts["2127590549477863637"]
+    assert kang["image_models"] == ["姜宥娜", "姜宥娜", "姜宥娜"] and kang["in_feed"] is False and not kang.get("prompt")
+    assert "姜宵娜" not in json.dumps(new, ensure_ascii=False)
+    for excluded in ("2127621405256937793", "2127769667574067311", "2127702528796262760", "2127690469710995898", "2127646640152690781"):
+        assert excluded not in new_posts
     for pid, lab in (("2127238437162139808", "韩书允"), ("2127231617823605098", "林知夏")):
         assert new_posts[pid]["image_models"] == [lab, lab, lab, lab]
         assert new_posts[pid]["in_feed"] is False and not new_posts[pid].get("prompt")
