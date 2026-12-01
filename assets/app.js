@@ -318,6 +318,94 @@
       hint.hidden = row.scrollWidth - row.clientWidth - row.scrollLeft <= 24;
     });
   }
+  /* Manual wrap for the 相簿 strip only. Two cloned sets sit on each side of
+     the real covers, so a flick coasts straight through the seam. The scroll
+     offset is shifted by one set width only after that coast ends. Nothing
+     auto-advances. */
+  let loopLock = false;
+  let loopGeom = null;
+  function mountAlbumLoop() {
+    albumRow.querySelectorAll(":scope > .card.is-clone").forEach((n) => n.remove());
+    delete albumRow.dataset.loop;
+    loopGeom = null;
+    const real = [...albumRow.querySelectorAll(":scope > .card")];
+    if (real.length < 2) return;
+    const clone = (node) => {
+      const c = node.cloneNode(true);
+      c.classList.add("is-clone");
+      c.tabIndex = -1;
+      c.setAttribute("aria-hidden", "true");
+      return c;
+    };
+    const band = () => real.map(clone);
+    albumRow.prepend(...band(), ...band());
+    albumRow.append(...band(), ...band());
+    albumRow.dataset.loop = "on";
+  }
+  function albumLoopGeom() {
+    if (loopGeom) return loopGeom;
+    if (albumRow.dataset.loop !== "on" || collections.hidden) return null;
+    const cards = [...albumRow.querySelectorAll(":scope > .card")];
+    const real = cards.filter((n) => !n.classList.contains("is-clone"));
+    if (real.length < 2) return null;
+    const after = cards[cards.indexOf(real[real.length - 1]) + 1];
+    if (!after) return null;
+    const xOf = (el) => el.getBoundingClientRect().left - albumRow.getBoundingClientRect().left + albumRow.scrollLeft;
+    const head = xOf(real[0]);
+    const setW = xOf(after) - head;
+    if (!(setW > 1)) return null;
+    loopGeom = { head, setW };
+    return loopGeom;
+  }
+  function rebaseAlbumLoop() {
+    if (loopLock || collections.hidden || app.classList.contains("is-zooming")) return;
+    const geom = albumLoopGeom();
+    if (!geom) return;
+    const { head, setW } = geom;
+    let shifted = albumRow.scrollLeft;
+    let guard = 0;
+    while (shifted < head - 0.25 && guard++ < 8) shifted += setW;
+    while (shifted >= head + setW - 0.25 && guard++ < 8) shifted -= setW;
+    if (Math.abs(shifted - albumRow.scrollLeft) < 0.5) return;
+    /* The strip repeats, so this shift does not move the pixels. It runs only
+       once the coast has already stopped, and never mid-flick. */
+    loopLock = true;
+    albumRow.scrollLeft = shifted;
+    loopLock = false;
+  }
+  let loopWatch = 0;
+  function watchAlbumLoop() {
+    cancelAnimationFrame(loopWatch);
+    let prev = albumRow.scrollLeft;
+    let still = 0;
+    const tick = () => {
+      if (loopLock || collections.hidden) return;
+      const sl = albumRow.scrollLeft;
+      if (Math.abs(sl - prev) < 0.35) {
+        still++;
+        if (still >= 5) { rebaseAlbumLoop(); return; }
+      } else {
+        still = 0;
+        prev = sl;
+      }
+      loopWatch = requestAnimationFrame(tick);
+    };
+    loopWatch = requestAnimationFrame(tick);
+  }
+  function cardInView(row, key) {
+    const port = row.getBoundingClientRect();
+    let best = null;
+    let bestRank = 0;
+    row.querySelectorAll(":scope > .card").forEach((el) => {
+      if (el.dataset.album !== String(key)) return;
+      const r = el.getBoundingClientRect();
+      const overlap = Math.min(r.right, port.right) - Math.max(r.left, port.left);
+      if (overlap <= 0) return;
+      const rank = overlap + (el.classList.contains("is-clone") ? 0 : 0.25);
+      if (rank > bestRank) { bestRank = rank; best = el; }
+    });
+    return best;
+  }
   /* A category's photos swipe sideways in the viewer. Same chevrons as a row:
      shown while a later photo remains, hidden on the last one or while zoomed. */
   function syncPhotoSwipe() {
@@ -333,6 +421,7 @@
     tiles(all ? all.photos : [], libGrid);
     modelRow.innerHTML = models().map((a) => card(a, "model")).join("");
     albumRow.innerHTML = themes().map((a) => card(a, "album")).join("");
+    mountAlbumLoop();
     albumBoard.innerHTML = themes().map((a) => card(a, "album")).join("");
     scanFaces(modelRow);
     scanFaces(albumRow);
@@ -460,8 +549,10 @@
   }
   function findCard(scope, key) {
     if (!scope || key == null || key === "") return null;
-    try { return scope.querySelector('.card[data-album="' + CSS.escape(String(key)) + '"]'); }
+    let list = [];
+    try { list = [...scope.querySelectorAll('.card[data-album="' + CSS.escape(String(key)) + '"]')]; }
     catch (e) { return null; }
+    return list.find((el) => !el.classList.contains("is-clone")) || list[0] || null;
   }
   function revealEl(el) {
     try { el.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); }
@@ -602,7 +693,11 @@
       void app.offsetWidth;
       const scope = next.screen === "albums" ? albumBoard : albumRow;
       const card = findCard(scope, prevView.album);
-      if (card) { revealEl(card); zoomAlbumBack = card; }
+      if (card) {
+        revealEl(card);
+        if (scope === albumRow) rebaseAlbumLoop();
+        zoomAlbumBack = (scope === albumRow && cardInView(albumRow, prevView.album)) || card;
+      }
     }
     let zoomAlbumsBack = null;
     if (!zoomAlbumBack && prev === "albums" && next.screen === "collections" && anim && !reduced && albumBlock) {
@@ -657,7 +752,8 @@
 
     const tabOn = next.screen !== "photo";
     $("#tabbar").hidden = !tabOn;
-    if (next.screen === "collections") requestAnimationFrame(syncSwipes);
+    if (!collections.hidden) rebaseAlbumLoop();
+    if (next.screen === "collections") requestAnimationFrame(() => { rebaseAlbumLoop(); syncSwipes(); });
     if (next.screen === "photo") {
       viewer.hidden = false;
       viewer.style.transition = "";
@@ -979,8 +1075,11 @@
       go({ screen: "albums", album: "all", index: 0 }, "push");
     });
     modelRow.addEventListener("scroll", syncSwipes, { passive: true });
-    albumRow.addEventListener("scroll", syncSwipes, { passive: true });
-    addEventListener("resize", syncSwipes);
+    albumRow.addEventListener("scroll", () => {
+      syncSwipes();
+      if (!loopLock) watchAlbumLoop();
+    }, { passive: true });
+    addEventListener("resize", () => { loopGeom = null; rebaseAlbumLoop(); syncSwipes(); });
     searchAlbums.addEventListener("click", openAlbum);
     libGrid.addEventListener("click", (e) => {
       const b = e.target.closest(".tile");
