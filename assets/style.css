@@ -206,6 +206,7 @@ input { font-size: 17px; }
   0%, 8% { transform: translateX(0); }
   62%, 100% { transform: translateX(380%); }
 }
+.viewer > .swipe { bottom: calc(var(--sab) + 16px); z-index: 2; }
 .card {
   appearance: none;
   position: relative;

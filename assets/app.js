@@ -30,6 +30,7 @@
   const infoBtn = $("#infoBtn");
   const sheet = $("#sheet");
   const sheetBody = $("#sheetBody");
+  const photoSwipe = $("#photoSwipe");
   const themeMeta = document.querySelector('meta[name="theme-color"]');
 
   let ALBUMS = [];
@@ -311,6 +312,15 @@
       hint.hidden = row.scrollWidth - row.clientWidth - row.scrollLeft <= 24;
     });
   }
+  /* A category's photos swipe sideways in the viewer. Same chevrons as a row:
+     shown while a later photo remains, hidden on the last one or while zoomed. */
+  function syncPhotoSwipe() {
+    const album = currentAlbum();
+    const photos = (album && album.photos) || [];
+    const category = !!(album && (album.kind === "theme" || album.kind === "model"));
+    const more = view.screen === "photo" && category && zoom.s <= 1.01 && view.index < photos.length - 1;
+    if (photoSwipe.hidden !== !more) photoSwipe.hidden = !more;
+  }
   function renderHome() {
     const all = albumByKey("all");
     libCount.textContent = all ? String(all.photos.length.toLocaleString("zh-CN")) : "";
@@ -336,15 +346,17 @@
   }
 
   function place(animate) {
-    if (flying) return;
-    photo.style.transition = animate && !reduced ? "transform .28s cubic-bezier(.32,.72,0,1)" : "none";
-    photo.style.transform = zoom.s === 1 && zoom.x === 0 && zoom.y === 0 && !animate
-      ? ""
-      : `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.s})`;
-    if (zoom.s === 1 && zoom.x === 0 && zoom.y === 0 && animate) {
-      photo.style.transition = "transform .28s cubic-bezier(.32,.72,0,1)";
-      photo.style.transform = "translate3d(0,0,0) scale(1)";
+    if (!flying) {
+      photo.style.transition = animate && !reduced ? "transform .28s cubic-bezier(.32,.72,0,1)" : "none";
+      photo.style.transform = zoom.s === 1 && zoom.x === 0 && zoom.y === 0 && !animate
+        ? ""
+        : `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.s})`;
+      if (zoom.s === 1 && zoom.x === 0 && zoom.y === 0 && animate) {
+        photo.style.transition = "transform .28s cubic-bezier(.32,.72,0,1)";
+        photo.style.transform = "translate3d(0,0,0) scale(1)";
+      }
     }
+    syncPhotoSwipe();
   }
   function resetZoom(animate) {
     zoom = { x: 0, y: 0, s: 1 };
@@ -352,6 +364,7 @@
       photo.style.transition = animate && !reduced ? "transform .28s cubic-bezier(.32,.72,0,1)" : "none";
       photo.style.transform = "";
     }
+    syncPhotoSwipe();
   }
   function clampPan() {
     const w = photo.offsetWidth || 0;
@@ -530,6 +543,7 @@
     syncChrome(coming, mode !== "replace", prevScreen);
     syncInert();
     paintTabs();
+    syncPhotoSwipe();
     if (coming.screen === "photo" && from) requestAnimationFrame(() => flyFrom(from));
     if (coming.screen === "search") setTimeout(() => query.focus(), 40);
     const data = payload();
@@ -601,6 +615,7 @@
       mountImage(photos[n]);
       preload(n);
       if (sheetOpen) fillSheet();
+      syncPhotoSwipe();
       photo.style.transition = "none";
       photo.style.transform = `translate3d(${dir * w}px,0,0)`;
       requestAnimationFrame(() => {
