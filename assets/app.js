@@ -12,11 +12,14 @@
   const library = $("#library");
   const collections = $("#collections");
   const albumPane = $("#album");
+  const albumsPane = $("#albums");
   const searchPane = $("#searchPane");
   const libGrid = $("#libGrid");
   const libCount = $("#libCount");
   const modelRow = $("#modelRow");
   const albumRow = $("#albumRow");
+  const albumBoard = $("#albumBoard");
+  const albumBlock = $("#albumBlock");
   const albumGrid = $("#albumGrid");
   const albumTitle = $("#albumTitle");
   const searchAlbums = $("#searchAlbums");
@@ -43,6 +46,9 @@
   let openFrom = null;
   let sortKey = "time";
   let timeDir = "new";
+  let openZoom = null;
+  let zoomGen = 0;
+  const liveAnims = [];
   const FACES = Object.create(null);
   const RUNTIME = new Map();
   const faceQueue = [];
@@ -327,8 +333,10 @@
     tiles(all ? all.photos : [], libGrid);
     modelRow.innerHTML = models().map((a) => card(a, "model")).join("");
     albumRow.innerHTML = themes().map((a) => card(a, "album")).join("");
+    albumBoard.innerHTML = themes().map((a) => card(a, "album")).join("");
     scanFaces(modelRow);
     scanFaces(albumRow);
+    scanFaces(albumBoard);
     syncSwipes();
     const hero = all && all.photos[0];
     if (hero) $("#worldPhoto").style.backgroundImage = `url("${hero.thumb}")`;
@@ -423,8 +431,106 @@
     }));
   }
 
+  /* Shared-element zoom. The albums block grows into the all-albums page.
+     An album cover grows into that album's grid, carried by a hero still. */
+  const ZOOM_MS = 620;
+  const ZOOM_EASE = "cubic-bezier(.16, .84, .24, 1)";
+  function cancelAnims() {
+    liveAnims.splice(0).forEach((a) => { try { a.cancel(); } catch (e) { /* already finished */ } });
+  }
+  function relRect(el) {
+    const a = app.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height, ax: a.width, ay: a.height };
+  }
+  function clearHeroes() {
+    app.querySelectorAll(".zoom-hero").forEach((n) => n.remove());
+    albumGrid.querySelectorAll(".tile").forEach((t) => {
+      if (t.dataset.zoomHide) { t.style.opacity = ""; delete t.dataset.zoomHide; }
+    });
+  }
+  function releasePane(pane) {
+    pane.classList.remove("zoom");
+    pane.style.transition = "";
+    pane.style.transform = "";
+    pane.style.transformOrigin = "";
+    pane.style.borderRadius = "";
+    pane.style.opacity = "";
+    pane.style.clipPath = "";
+  }
+  function findCard(scope, key) {
+    if (!scope || key == null || key === "") return null;
+    try { return scope.querySelector('.card[data-album="' + CSS.escape(String(key)) + '"]'); }
+    catch (e) { return null; }
+  }
+  function revealEl(el) {
+    try { el.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); }
+    catch (e) { try { el.scrollIntoView({ block: "nearest", inline: "center" }); } catch (err) { /* ignore */ } }
+  }
+  function track(anim) {
+    if (anim) liveAnims.push(anim);
+    return anim;
+  }
+  function whenDone(gen, anims, finish) {
+    let closed = false;
+    const done = () => {
+      if (closed || gen !== zoomGen) return;
+      closed = true;
+      finish();
+    };
+    anims.forEach((a) => { if (a) a.onfinish = done; });
+    setTimeout(done, ZOOM_MS + 80);
+  }
+  /* Grow a pane out of sourceEl. Opaque the whole way, so the page reads as
+     one surface expanding instead of a crossfade. */
+  function zoomFrom(pane, sourceEl, opening, finish) {
+    const gen = ++zoomGen;
+    cancelAnims();
+    clearHeroes();
+    const rect = relRect(sourceEl);
+    const fit = rect.ax > 8 && rect.ay > 8 ? Math.min(rect.w / rect.ax, rect.h / rect.ay) : 0;
+    const s = Math.max(0.32, Math.min(0.52, fit || 0.36));
+    if (!fit) { finish(); return; }
+    const ox = rect.x + rect.w / 2;
+    const oy = rect.y + rect.h / 2;
+    const origin = ox.toFixed(1) + "px " + oy.toFixed(1) + "px";
+    const radius = Math.round(22 / s);
+    pane.classList.add("zoom");
+    pane.hidden = false;
+    pane.style.transition = "none";
+    pane.style.transformOrigin = origin;
+    pane.style.opacity = "1";
+    pane.style.clipPath = "";
+    app.classList.add("is-zooming");
+    const small = { transform: "scale(" + s.toFixed(3) + ")", transformOrigin: origin, borderRadius: radius + "px", opacity: opening ? 1 : 0 };
+    const full = { transform: "scale(1)", transformOrigin: origin, borderRadius: "0px", opacity: 1 };
+    pane.style.transform = opening ? "scale(" + s.toFixed(3) + ")" : "scale(1)";
+    pane.style.borderRadius = opening ? radius + "px" : "0px";
+    const anim = track(pane.animate(opening ? [small, full] : [full, small], {
+      duration: ZOOM_MS,
+      easing: ZOOM_EASE,
+      fill: "both",
+    }));
+    whenDone(gen, [anim], () => {
+      cancelAnims();
+      releasePane(pane);
+      app.classList.remove("is-zooming");
+      finish();
+    });
+  }
+  function zoomAlbums(sourceEl, opening, finish) {
+    zoomFrom(albumsPane, sourceEl, opening, finish);
+  }
+  function zoomAlbum(card, opening, finish) {
+    albumPane.classList.add("zoom");
+    app.classList.add("in-album");
+    albumPane.hidden = false;
+    if (opening) albumPane.scrollTop = 0;
+    zoomFrom(albumPane, card, opening, finish);
+  }
+
   function roots() {
-    return view.screen === "collections" || view.screen === "album" || (view.screen === "photo" && view.album !== "all" && view.album !== "search")
+    return view.screen === "collections" || view.screen === "albums" || view.screen === "album" || (view.screen === "photo" && view.album !== "all" && view.album !== "search")
       ? "collections" : "library";
   }
   function paintTabs() {
@@ -433,37 +539,122 @@
     $("#searchBtn").classList.toggle("on", view.screen === "search");
     device.classList.toggle("on-photo", view.screen === "photo");
     const album = currentAlbum();
-    document.title = view.screen === "album" && album ? album.title : view.screen === "collections" ? "精选集" : "资料库";
+    document.title = view.screen === "album" && album ? album.title : view.screen === "albums" ? "相簿" : view.screen === "collections" ? "精选集" : "资料库";
     if (themeMeta) themeMeta.setAttribute("content", view.screen === "photo" ? "#000000" : view.screen === "library" ? "#000000" : "#f5f5f7");
     if (album && view.screen === "photo") photoBackLabel.textContent = album.title === "资料库" ? "资料库" : album.title;
   }
   function syncInert() {
     library.inert = view.screen !== "library";
     collections.inert = view.screen !== "collections";
+    albumsPane.inert = view.screen !== "albums";
     albumPane.inert = view.screen !== "album";
     searchPane.inert = view.screen !== "search";
   }
 
   let albumTimer = 0;
+  let albumsTimer = 0;
   let viewTimer = 0;
-  function syncChrome(next, anim, prev) {
+  function hideAlbumSoon(anim) {
+    app.classList.remove("in-album");
+    clearTimeout(albumTimer);
+    const hide = () => { if (view.screen !== "album" && !(view.screen === "photo" && view.album !== "all")) albumPane.hidden = true; };
+    if (anim && !reduced) albumTimer = setTimeout(hide, 420);
+    else hide();
+  }
+  function hideAlbumsSoon(anim) {
+    clearTimeout(albumsTimer);
+    const hide = () => {
+      if (view.screen !== "albums") { albumsPane.hidden = true; releasePane(albumsPane); }
+    };
+    if (anim && !reduced && !albumsPane.hidden) {
+      albumsPane.classList.add("zoom");
+      albumsPane.style.transition = "opacity .24s linear, transform .24s var(--ease)";
+      albumsPane.style.opacity = "0";
+      albumsPane.style.transform = "scale(.98)";
+      albumsTimer = setTimeout(hide, 240);
+    } else hide();
+  }
+  function settleUnderlays() {
+    collections.hidden = view.screen !== "collections";
+    if (view.screen !== "albums") { albumsPane.hidden = true; releasePane(albumsPane); }
+    if (view.screen !== "album" && !(view.screen === "photo" && view.album !== "all" && view.album !== "search")) {
+      albumPane.hidden = true;
+      app.classList.remove("in-album");
+      releasePane(albumPane);
+    }
+    app.classList.remove("is-zooming");
+  }
+  function syncChrome(next, anim, prevView) {
+    const prev = prevView ? prevView.screen : "";
     const showAlbum = next.screen === "album" || (next.screen === "photo" && next.album !== "all" && next.album !== "search");
     library.hidden = !(next.screen === "library" || (next.screen === "photo" && (next.album === "all" || !showAlbum)));
-    collections.hidden = next.screen !== "collections";
     searchPane.hidden = next.screen !== "search";
+    const intent = openZoom;
+    openZoom = null;
+    const zoomAlbumFrom = intent && intent.kind === "album" && showAlbum && prev !== "album" && prev !== "photo" && anim && !reduced && intent.el && intent.el.isConnected
+      ? intent.el : null;
+    const zoomAlbumsFrom = intent && intent.kind === "albums" && next.screen === "albums" && anim && !reduced && intent.el && intent.el.isConnected
+      ? intent.el : null;
+    let zoomAlbumBack = null;
+    if (!showAlbum && prev === "album" && anim && !reduced && (next.screen === "collections" || next.screen === "albums")) {
+      if (next.screen === "collections") collections.hidden = false;
+      if (next.screen === "albums") { albumsPane.hidden = false; void albumsPane.offsetWidth; }
+      void app.offsetWidth;
+      const scope = next.screen === "albums" ? albumBoard : albumRow;
+      const card = findCard(scope, prevView.album);
+      if (card) { revealEl(card); zoomAlbumBack = card; }
+    }
+    let zoomAlbumsBack = null;
+    if (!zoomAlbumBack && prev === "albums" && next.screen === "collections" && anim && !reduced && albumBlock) {
+      collections.hidden = false;
+      void app.offsetWidth;
+      revealEl(albumBlock);
+      zoomAlbumsBack = albumBlock;
+    }
+
+    if (zoomAlbumsFrom || zoomAlbumsBack || (zoomAlbumFrom && prev === "collections") || (zoomAlbumBack && next.screen === "collections")) collections.hidden = false;
+    else collections.hidden = next.screen !== "collections";
+    if ((zoomAlbumFrom && prev === "albums") || (zoomAlbumBack && next.screen === "albums")) albumsPane.hidden = false;
+
+    clearTimeout(albumTimer);
+    clearTimeout(albumsTimer);
+
     if (showAlbum) {
       albumPane.hidden = false;
-      if (anim && prev !== "album" && prev !== "photo" && !reduced) {
+      if (prev !== "album" && prev !== "photo") albumPane.scrollTop = 0;
+      if (zoomAlbumFrom) zoomAlbum(zoomAlbumFrom, true, settleUnderlays);
+      else if (anim && prev !== "album" && prev !== "photo" && !reduced) {
+        releasePane(albumPane);
         void albumPane.offsetWidth;
         requestAnimationFrame(() => app.classList.add("in-album"));
-      } else app.classList.add("in-album");
-    } else {
-      app.classList.remove("in-album");
-      clearTimeout(albumTimer);
-      const hide = () => { if (view.screen !== "album" && !(view.screen === "photo" && view.album !== "all")) albumPane.hidden = true; };
-      if (anim && !reduced) albumTimer = setTimeout(hide, 420);
-      else hide();
-    }
+      } else {
+        releasePane(albumPane);
+        app.classList.add("in-album");
+      }
+    } else if (zoomAlbumBack) {
+      zoomAlbum(zoomAlbumBack, false, () => {
+        albumPane.hidden = true;
+        app.classList.remove("in-album");
+        settleUnderlays();
+      });
+    } else if (prev === "album" || app.classList.contains("in-album")) hideAlbumSoon(anim);
+
+    if (next.screen === "albums") {
+      albumsPane.hidden = false;
+      if (zoomAlbumsFrom) {
+        albumsPane.scrollTop = 0;
+        zoomAlbums(zoomAlbumsFrom, true, settleUnderlays);
+      } else {
+        if (prev !== "album") albumsPane.scrollTop = 0;
+        releasePane(albumsPane);
+      }
+    } else if (zoomAlbumsBack) {
+      zoomAlbums(zoomAlbumsBack, false, () => {
+        albumsPane.hidden = true;
+        settleUnderlays();
+      });
+    } else if (prev === "albums" && !zoomAlbumBack && !zoomAlbumFrom) hideAlbumsSoon(anim && !showAlbum);
+
     const tabOn = next.screen !== "photo";
     $("#tabbar").hidden = !tabOn;
     if (next.screen === "collections") requestAnimationFrame(syncSwipes);
@@ -497,6 +688,7 @@
     if (!v || v.screen === "library") return base;
     const q = new URLSearchParams();
     if (v.screen === "collections") q.set("t", "collections");
+    else if (v.screen === "albums") q.set("t", "albums");
     else if (v.screen === "search") q.set("t", "search");
     else {
       q.set("a", v.album);
@@ -519,7 +711,7 @@
 
   function go(next, mode) {
     const album = next.album && albumByKey(next.album) ? next.album : (view.album || "all");
-    const comingAlbum = next.screen === "library" || next.screen === "collections" ? "all" : album;
+    const comingAlbum = next.screen === "library" || next.screen === "collections" || next.screen === "albums" ? "all" : album;
     if (next.screen === "album" || (next.screen === "photo" && comingAlbum !== "all" && comingAlbum !== "search")) ensureAlbum(comingAlbum);
     const photos = (albumByKey(comingAlbum) || { photos: [] }).photos;
     let index = next.index || 0;
@@ -530,7 +722,7 @@
     }
     if (index < 0 || index >= photos.length) index = 0;
     const coming = { screen: next.screen, album: comingAlbum, index };
-    const prevScreen = view.screen;
+    const prevView = view;
     const from = openFrom;
     openFrom = null;
     view = coming;
@@ -539,8 +731,8 @@
       mountImage(photos[index] || (albumByKey(coming.album) || {}).photos?.[index]);
       preload(index);
       if (sheetOpen) fillSheet();
-    } else if (prevScreen === "photo") setSheet(false);
-    syncChrome(coming, mode !== "replace", prevScreen);
+    } else if (prevView.screen === "photo") setSheet(false);
+    syncChrome(coming, mode !== "replace", prevView);
     syncInert();
     paintTabs();
     syncPhotoSwipe();
@@ -557,6 +749,7 @@
     if (!raw) return { screen: "library" };
     const q = new URLSearchParams(raw);
     if (q.get("t") === "collections") return { screen: "collections" };
+    if (q.get("t") === "albums") return { screen: "albums" };
     if (q.get("t") === "search") return { screen: "search" };
     const pid = q.get("p");
     const kRaw = q.get("k");
@@ -774,10 +967,17 @@
     const openAlbum = (e) => {
       const b = e.target.closest(".card");
       if (!b) return;
+      if (b.closest("#albumRow") || b.closest("#albumBoard")) openZoom = { kind: "album", el: b };
       go({ screen: "album", album: b.dataset.album, index: 0 }, "push");
     };
     modelRow.addEventListener("click", openAlbum);
     albumRow.addEventListener("click", openAlbum);
+    albumBoard.addEventListener("click", openAlbum);
+    albumBlock.addEventListener("click", (e) => {
+      if (e.target.closest(".card") || view.screen !== "collections") return;
+      openZoom = { kind: "albums", el: albumBlock };
+      go({ screen: "albums", album: "all", index: 0 }, "push");
+    });
     modelRow.addEventListener("scroll", syncSwipes, { passive: true });
     albumRow.addEventListener("scroll", syncSwipes, { passive: true });
     addEventListener("resize", syncSwipes);
@@ -795,6 +995,7 @@
       if (b && view.screen !== "photo") openTile(searchGrid, b);
     });
     $("#albumBack").addEventListener("click", () => back());
+    $("#albumsBack").addEventListener("click", () => back());
     $("#albumSort").addEventListener("click", (e) => {
       const b = e.target.closest("[data-sort]");
       if (!b) return;
@@ -811,7 +1012,7 @@
         if (e.key === "Escape") { if (sheetOpen) setSheet(false); else back(); }
         else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
         else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
-      } else if ((view.screen === "album" || view.screen === "search" || view.screen === "collections") && e.key === "Escape") back();
+      } else if ((view.screen === "album" || view.screen === "albums" || view.screen === "search" || view.screen === "collections") && e.key === "Escape") back();
     });
     addEventListener("popstate", () => {
       const s = history.state || { screen: "library", album: "all", index: 0 };
@@ -868,7 +1069,7 @@
     bind();
     const start = readLocation();
     history.replaceState({ screen: "library", album: "all", index: 0 }, "", location.pathname + location.search);
-    if (start.screen === "collections" || start.screen === "search") go(start, "push");
+    if (start.screen === "collections" || start.screen === "search" || start.screen === "albums") go(start, "push");
     else if (start.screen === "album") go(start, "push");
     else if (start.screen === "photo") {
       if (start.album !== "all") go({ screen: "album", album: start.album, index: 0 }, "push");
