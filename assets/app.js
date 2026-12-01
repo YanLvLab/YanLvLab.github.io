@@ -319,8 +319,9 @@
     });
   }
   /* Manual wrap for the 相簿 strip only. Two cloned sets sit on each side of
-     the real covers. A swipe that enters a clone band is jumped by one set
-     width, so either direction keeps going. Nothing auto-advances. */
+     the real covers, so a flick coasts straight through the seam. The scroll
+     offset is shifted by one set width only after that coast ends. Nothing
+     auto-advances. */
   let loopLock = false;
   let loopGeom = null;
   function mountAlbumLoop() {
@@ -360,38 +361,36 @@
     if (loopLock || collections.hidden || app.classList.contains("is-zooming")) return;
     const geom = albumLoopGeom();
     if (!geom) return;
-    const sl = albumRow.scrollLeft;
     const { head, setW } = geom;
-    let steps = 0;
-    if (sl < head - 0.5) steps = Math.ceil((head - sl) / setW);
-    else if (sl >= head + setW - 0.5) steps = -Math.floor((sl - head) / setW);
-    if (!steps) return;
+    let shifted = albumRow.scrollLeft;
+    let guard = 0;
+    while (shifted < head - 0.25 && guard++ < 8) shifted += setW;
+    while (shifted >= head + setW - 0.25 && guard++ < 8) shifted -= setW;
+    if (Math.abs(shifted - albumRow.scrollLeft) < 0.5) return;
+    /* The strip repeats, so this shift does not move the pixels. It runs only
+       once the coast has already stopped, and never mid-flick. */
     loopLock = true;
-    albumRow.style.scrollSnapType = "none";
-    void albumRow.offsetWidth;
-    albumRow.scrollLeft = sl + steps * setW;
-    void albumRow.offsetWidth;
-    albumRow.style.scrollSnapType = "";
+    albumRow.scrollLeft = shifted;
     loopLock = false;
   }
-  /* Rebase while the finger is down only to avoid the hard ends. A normal
-     swipe rides the cloned covers and is corrected once scrolling settles,
-     so the jump never fights the gesture. */
-  let albumPointers = 0;
-  let loopTimer = 0;
-  function rebaseAlbumLoopSoon() {
-    const sl = albumRow.scrollLeft;
-    const max = albumRow.scrollWidth - albumRow.clientWidth;
-    const cushion = Math.max(64, albumRow.clientWidth);
-    if (sl < cushion || max - sl < cushion) rebaseAlbumLoop();
-  }
-  function rebaseAlbumLoopSettled() {
-    clearTimeout(loopTimer);
-    loopTimer = setTimeout(() => {
-      loopTimer = 0;
-      if (albumPointers > 0) return;
-      rebaseAlbumLoop();
-    }, 360);
+  let loopWatch = 0;
+  function watchAlbumLoop() {
+    cancelAnimationFrame(loopWatch);
+    let prev = albumRow.scrollLeft;
+    let still = 0;
+    const tick = () => {
+      if (loopLock || collections.hidden) return;
+      const sl = albumRow.scrollLeft;
+      if (Math.abs(sl - prev) < 0.35) {
+        still++;
+        if (still >= 5) { rebaseAlbumLoop(); return; }
+      } else {
+        still = 0;
+        prev = sl;
+      }
+      loopWatch = requestAnimationFrame(tick);
+    };
+    loopWatch = requestAnimationFrame(tick);
   }
   function cardInView(row, key) {
     const port = row.getBoundingClientRect();
@@ -1076,11 +1075,10 @@
       go({ screen: "albums", album: "all", index: 0 }, "push");
     });
     modelRow.addEventListener("scroll", syncSwipes, { passive: true });
-    albumRow.addEventListener("pointerdown", () => { albumPointers++; }, { passive: true });
-    albumRow.addEventListener("pointerup", () => { albumPointers = Math.max(0, albumPointers - 1); }, { passive: true });
-    albumRow.addEventListener("pointercancel", () => { albumPointers = Math.max(0, albumPointers - 1); }, { passive: true });
-    albumRow.addEventListener("scroll", () => { rebaseAlbumLoopSoon(); syncSwipes(); rebaseAlbumLoopSettled(); }, { passive: true });
-    albumRow.addEventListener("scrollend", () => { clearTimeout(loopTimer); rebaseAlbumLoop(); }, { passive: true });
+    albumRow.addEventListener("scroll", () => {
+      syncSwipes();
+      if (!loopLock) watchAlbumLoop();
+    }, { passive: true });
     addEventListener("resize", () => { loopGeom = null; rebaseAlbumLoop(); syncSwipes(); });
     searchAlbums.addEventListener("click", openAlbum);
     libGrid.addEventListener("click", (e) => {
