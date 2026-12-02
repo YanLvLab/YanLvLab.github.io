@@ -94,6 +94,21 @@ input { font-size: 17px; }
   background: #000;
 }
 .pane-light .tight { background: #f5f5f7; }
+/* Model albums, 按时间 only. Each post is its own grid so a short post
+   does not share a row with the next one. Three across, same as 平铺;
+   a longer post wraps inside its own block. */
+.tight.by-time {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tight.by-time .post-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.tight.by-time .post-row[data-n="1"] { grid-template-columns: minmax(0, 1fr); }
+.tight.by-time .post-row[data-n="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tile {
   appearance: none;
   position: relative;
