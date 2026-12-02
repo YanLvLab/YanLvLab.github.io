@@ -4,11 +4,11 @@
   "username": "GenRyoma",
   "bio": "Law · History · Philosophy · Faith · AI · Catholic✝️\nAIart: https://t.co/YGd1b9oRUk\nASMR: https://t.co/KcaNBKvhw0",
   "url": "https://x.com/GenRyoma",
-  "followers": 5728,
+  "followers": 5719,
   "avatar": "images/avatar.jpg",
   "banner": "images/banner.jpg"
  },
- "last_updated": "2026-12-01T23:48:28+08:00",
+ "last_updated": "2026-12-03T00:05:01+08:00",
  "series_order": [
   "韩书允",
   "林知夏",
@@ -46,6 +46,268 @@
   }
  ],
  "posts": [
+  {
+   "id": "2128143764615299377",
+   "created_at": "2026-12-02T23:06:27+08:00",
+   "text": "One lifted step steals the frame away.\n#AIart️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️",
+   "thread": [],
+   "caption": "One lifted step steals the frame away.\n#AIart️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️️",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2128143764615299377",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYivSv7bgAAJEug.jpg",
+     "w": 941,
+     "h": 1672
+    }
+   ],
+   "images": [
+    "images/2128143764615299377_1.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2128143764615299377_1.webp"
+   ],
+   "metrics": {
+    "impressions": 177,
+    "likes": 2,
+    "bookmarks": 2,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [],
+   "models": [],
+   "in_feed": false,
+   "image_models": [
+    null
+   ],
+   "category": "灵感回响"
+  },
+  {
+   "id": "2128133956000534834",
+   "created_at": "2026-12-02T22:27:28+08:00",
+   "text": "隔着一道薄薄的镜面，仿佛看见了另一个时空里的自己。\n#林知夏",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2128133956000534834",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYimGG0bEAAmzsU.jpg",
+     "w": 941,
+     "h": 1672
+    }
+   ],
+   "images": [
+    "images/2128133956000534834_1.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2128133956000534834_1.webp"
+   ],
+   "metrics": {
+    "impressions": 165,
+    "likes": 3,
+    "bookmarks": 0,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [
+    "林知夏"
+   ],
+   "models": [
+    "林知夏"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "林知夏"
+   ],
+   "category": "城市日常"
+  },
+  {
+   "id": "2127973057956602245",
+   "created_at": "2026-12-02T11:48:07+08:00",
+   "text": "书房主题摄影：今晚的阅读计划，似乎有点偏离主题。\n#韩书允",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2127973057956602245",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYgUNnXbsAAtC7G.jpg",
+     "w": 675,
+     "h": 1199
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgUNnkbkAEcMhu.jpg",
+     "w": 675,
+     "h": 1199
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgUNoAaEAAniGm.jpg",
+     "w": 675,
+     "h": 1199
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgUNoBbsAAiY5b.jpg",
+     "w": 675,
+     "h": 1199
+    }
+   ],
+   "images": [
+    "images/2127973057956602245_1.jpg",
+    "images/2127973057956602245_2.jpg",
+    "images/2127973057956602245_3.jpg",
+    "images/2127973057956602245_4.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2127973057956602245_1.webp",
+    "images/thumb/2127973057956602245_2.webp",
+    "images/thumb/2127973057956602245_3.webp",
+    "images/thumb/2127973057956602245_4.webp"
+   ],
+   "metrics": {
+    "impressions": 350,
+    "likes": 5,
+    "bookmarks": 2,
+    "reposts": 0,
+    "replies": 1
+   },
+   "series": [
+    "韩书允"
+   ],
+   "models": [
+    "韩书允"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "韩书允",
+    "韩书允",
+    "韩书允",
+    "韩书允"
+   ],
+   "category": "城市日常"
+  },
+  {
+   "id": "2127960605856497849",
+   "created_at": "2026-12-02T10:58:38+08:00",
+   "text": "A wash of light, a still gray space,\nShe lets the morning keep its pace.\n\n#KangYuna",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2127960605856497849",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYgI4qZawAEm21p.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgI4qcbUAAzNJ_.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgI4qebIAAojjn.jpg",
+     "w": 720,
+     "h": 1280
+    }
+   ],
+   "images": [
+    "images/2127960605856497849_1.jpg",
+    "images/2127960605856497849_2.jpg",
+    "images/2127960605856497849_3.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2127960605856497849_1.webp",
+    "images/thumb/2127960605856497849_2.webp",
+    "images/thumb/2127960605856497849_3.webp"
+   ],
+   "metrics": {
+    "impressions": 344,
+    "likes": 6,
+    "bookmarks": 0,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [
+    "姜宥娜"
+   ],
+   "models": [
+    "姜宥娜"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "姜宥娜",
+    "姜宥娜",
+    "姜宥娜"
+   ],
+   "category": "城市日常"
+  },
+  {
+   "id": "2127955106813583571",
+   "created_at": "2026-12-02T10:36:47+08:00",
+   "text": "A quieter room, a paler day,\nShe lets the winter light just stay.\n\n#HanSeoyun #StudioPortrait",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2127955106813583571",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYgD4sVbkAA0iik.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgD4sQasAANJRF.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYgD4sUaQAAhv38.jpg",
+     "w": 720,
+     "h": 1280
+    }
+   ],
+   "images": [
+    "images/2127955106813583571_1.jpg",
+    "images/2127955106813583571_2.jpg",
+    "images/2127955106813583571_3.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2127955106813583571_1.webp",
+    "images/thumb/2127955106813583571_2.webp",
+    "images/thumb/2127955106813583571_3.webp"
+   ],
+   "metrics": {
+    "impressions": 354,
+    "likes": 7,
+    "bookmarks": 3,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [
+    "韩书允"
+   ],
+   "models": [
+    "韩书允"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "韩书允",
+    "韩书允",
+    "韩书允"
+   ],
+   "category": "城市日常"
+  },
   {
    "id": "2127620386842149316",
    "created_at": "2026-12-01T12:26:44+08:00",
