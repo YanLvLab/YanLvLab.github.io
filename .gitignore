@@ -17,3 +17,4 @@ scripts/__pycache__/
 .git-credentials
 # local backup of the previous frontend (never publish)
 _old_frontend/
+node_modules/

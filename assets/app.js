@@ -28,9 +28,7 @@
   const viewer = $("#viewer");
   const stage = $("#stage");
   const photo = $("#photo");
-  const photoBack = $("#photoBack");
-  const photoBackLabel = $("#photoBackLabel");
-  const infoBtn = $("#infoBtn");
+  const photoBleed = $("#photoBleed");
   const sheet = $("#sheet");
   const sheetBody = $("#sheetBody");
   const photoSwipe = $("#photoSwipe");
@@ -209,6 +207,7 @@
     bar.querySelectorAll("[data-arrange]").forEach((b) => {
       b.setAttribute("aria-pressed", b.dataset.arrange === mode ? "true" : "false");
     });
+    publishChrome();
   }
   function chooseArrange(mode) {
     const album = currentAlbum();
@@ -367,10 +366,17 @@
     const frame = kind === "model" ? MODEL_FRAME : 1;
     return `<button type="button" class="card ${kind}" data-album="${esc(a.key)}"><img src="${esc(p.thumb)}" alt="" decoding="async"${frameAttr(p, frame)} loading="eager"><b>${esc(a.title)}</b><i>${a.photos.length.toLocaleString("zh-CN")}</i></button>`;
   }
+  /* Glisse reads backdrop pixels. Album tiles are same-origin on GitHub Pages.
+     raw.githack redirects them at raw.githubusercontent.com, which sends
+     Access-Control-Allow-Origin: *, so the anonymous CORS mode stays readable. */
+  function tileImg(p, host) {
+    const cors = host === albumGrid ? ' crossorigin="anonymous"' : "";
+    return `<img src="${esc(p.thumb)}" alt=""${cors}${frameAttr(p)} loading="lazy" decoding="async">`;
+  }
   function tiles(photos, host) {
     host.classList.remove("by-time");
     host.innerHTML = photos.map((p, i) => (
-      `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt=""${frameAttr(p)} loading="lazy" decoding="async"></button>`
+      `<button type="button" class="tile" data-i="${i}">${tileImg(p, host)}</button>`
     )).join("");
     scanFaces(host);
   }
@@ -379,7 +385,7 @@
     host.classList.add("by-time");
     host.innerHTML = groups.map((group) => {
       const cells = group.map((p) => {
-        const html = `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt=""${frameAttr(p)} loading="lazy" decoding="async"></button>`;
+        const html = `<button type="button" class="tile" data-i="${i}">${tileImg(p, host)}</button>`;
         i += 1;
         return html;
       }).join("");
@@ -734,7 +740,8 @@
   function ensureAlbum(key) {
     const album = albumByKey(key);
     if (!album) return;
-    albumTitle.textContent = album.title;
+    const titleEl = $("#albumTitle");
+    if (titleEl && titleEl.dataset.owned !== "glisse") titleEl.textContent = album.title;
     const mode = arrangeMode(album);
     paintArrange(album);
     const sig = key + "\0" + sortKey + "\0" + timeDir + "\0" + mode;
@@ -786,7 +793,13 @@
     else photo.style.removeProperty("aspect-ratio");
     if (photo.dataset.src !== ph.src) {
       photo.dataset.src = ph.src;
+      if (photo.crossOrigin !== "anonymous") photo.crossOrigin = "anonymous";
       photo.src = ph.src;
+    }
+    if (photoBleed && photoBleed.dataset.src !== ph.src) {
+      photoBleed.dataset.src = ph.src;
+      if (photoBleed.crossOrigin !== "anonymous") photoBleed.crossOrigin = "anonymous";
+      photoBleed.src = ph.src;
     }
   }
   function preload(index) {
@@ -805,7 +818,9 @@
     sheet.classList.toggle("open", sheetOpen);
     sheet.inert = !sheetOpen;
     sheet.setAttribute("aria-hidden", sheetOpen ? "false" : "true");
-    infoBtn.setAttribute("aria-expanded", sheetOpen ? "true" : "false");
+    const info = $("#infoBtn");
+    if (info) info.setAttribute("aria-expanded", sheetOpen ? "true" : "false");
+    publishChrome();
   }
   function flyFrom(el) {
     if (!el || reduced) return;
@@ -941,7 +956,9 @@
     const album = currentAlbum();
     document.title = view.screen === "album" && album ? album.title : view.screen === "albums" ? "相簿" : view.screen === "collections" ? "精选集" : "资料库";
     if (themeMeta) themeMeta.setAttribute("content", view.screen === "photo" ? "#000000" : view.screen === "library" ? "#000000" : "#f5f5f7");
-    if (album && view.screen === "photo") photoBackLabel.textContent = album.title === "资料库" ? "资料库" : album.title;
+    const backLabel = $("#photoBackLabel");
+    if (backLabel && backLabel.isConnected) backLabel.textContent = "Back";
+    publishChrome();
   }
   function syncInert() {
     library.inert = view.screen !== "library";
@@ -1071,7 +1088,10 @@
         void viewer.offsetWidth;
         requestAnimationFrame(() => viewer.classList.add("is-open"));
       } else viewer.classList.add("is-open");
-      if (prev !== "photo") photoBack.focus({ preventScroll: true });
+      if (prev !== "photo") {
+        const backBtn = $("#photoBack");
+        if (backBtn) backBtn.focus({ preventScroll: true });
+      }
     } else if (prev === "photo") {
       setSheet(false);
       resetZoom(false);
@@ -1415,7 +1435,9 @@
       const b = e.target.closest(".tile");
       if (b && view.screen !== "photo") openTile(searchGrid, b);
     });
-    $("#albumBack").addEventListener("click", () => back());
+    $("#albumBar").addEventListener("click", (e) => {
+      if (e.target.closest("#albumBack")) back();
+    });
     $("#albumsBack").addEventListener("click", () => back());
     $("#albumSort").addEventListener("click", (e) => {
       const b = e.target.closest("[data-sort]");
@@ -1428,8 +1450,20 @@
       chooseArrange(b.dataset.arrange);
     });
     paintSort();
-    photoBack.addEventListener("click", () => back());
-    infoBtn.addEventListener("click", (e) => { e.stopPropagation(); setSheet(!sheetOpen); });
+    $("#viewerBar").addEventListener("click", (e) => {
+      if (e.target.closest("#photoBack")) back();
+      else if (e.target.closest("#infoBtn")) { e.stopPropagation(); setSheet(!sheetOpen); }
+    });
+    $("#viewerBar").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const backBtn = e.target.closest && e.target.closest("#photoBack");
+      const info = e.target.closest && e.target.closest("#infoBtn");
+      if (!backBtn && !info) return;
+      if (e.target.closest("button, a, input")) return;
+      e.preventDefault();
+      if (backBtn) back();
+      else { e.stopPropagation(); setSheet(!sheetOpen); }
+    });
     $("#grab").addEventListener("click", () => setSheet(false));
     addEventListener("keydown", (e) => {
       const gate = $("#gate");
@@ -1444,7 +1478,7 @@
       const s = history.state || { screen: "library", album: "all", index: 0 };
       go({ screen: s.screen || "library", album: s.album || "all", index: s.index || 0, postId: s.postId, k: s.k }, "quiet");
     });
-    const focusables = (root) => [...root.querySelectorAll("a[href], button, input")].filter((n) => !n.disabled && !n.closest("[inert]") && n.getClientRects().length);
+    const focusables = (root) => [...root.querySelectorAll("a[href], button, input, [role='button']")].filter((n) => !n.disabled && !n.closest("[inert]") && n.getClientRects().length);
     setSheet(false);
     addEventListener("keydown", (e) => {
       if (e.key !== "Tab") return;
@@ -1479,6 +1513,30 @@
     setTimeout(() => $("#gateYes").focus(), 50);
     $("#gateYes").onclick = () => { g.hidden = true; device.inert = false; };
   }
+
+  function chromeState() {
+    const album = ALBUMS.length ? currentAlbum() : null;
+    const open = view.screen === "album" || (view.screen === "photo" && album && album.kind !== "all" && album.kind !== "search");
+    const shown = open ? album : null;
+    return {
+      title: shown ? shown.title : "",
+      model: !!(shown && shown.kind === "model"),
+      arrange: arrangeMode(shown),
+      sheetOpen: !!sheetOpen,
+    };
+  }
+  function publishChrome() {
+    dispatchEvent(new CustomEvent("yll-chrome"));
+  }
+  window.__yll = {
+    state: chromeState,
+    arrange(mode) { chooseArrange(mode); },
+    subscribe(fn) {
+      const on = () => fn(chromeState());
+      addEventListener("yll-chrome", on);
+      return () => removeEventListener("yll-chrome", on);
+    },
+  };
 
   readArrange();
   if (history.scrollRestoration) history.scrollRestoration = "manual";
