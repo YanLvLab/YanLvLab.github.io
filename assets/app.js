@@ -183,6 +183,56 @@
     if (view.screen === "album") ensureAlbum(view.album);
   }
 
+  /* 平铺 is the tiled grid (and the sort above it). 按时间 is a layout for
+     model albums only: newest post first, that post's images left to right,
+     wrapping onto the next row of the same post. Choice is per model. */
+  const ARRANGE_STORE = "yll-arrange";
+  let arrangeMap = Object.create(null);
+  function readArrange() {
+    arrangeMap = Object.create(null);
+    try {
+      const v = JSON.parse(localStorage.getItem(ARRANGE_STORE) || "null");
+      if (!v || typeof v !== "object" || Array.isArray(v)) return;
+      Object.keys(v).forEach((k) => { if (v[k] === "time") arrangeMap[k] = "time"; });
+    } catch (e) { arrangeMap = Object.create(null); }
+  }
+  function arrangeMode(album) {
+    if (!album || album.kind !== "model") return "tile";
+    return arrangeMap[album.key] === "time" ? "time" : "tile";
+  }
+  function paintArrange(album) {
+    const bar = $("#albumArrange");
+    const model = !!(album && album.kind === "model");
+    const mode = arrangeMode(album);
+    bar.hidden = !model;
+    $("#albumSort").hidden = model && mode === "time";
+    bar.querySelectorAll("[data-arrange]").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.arrange === mode ? "true" : "false");
+    });
+  }
+  function chooseArrange(mode) {
+    const album = currentAlbum();
+    if (!album || album.kind !== "model") return;
+    if (mode !== "tile" && mode !== "time") return;
+    if (arrangeMode(album) === mode) return;
+    if (mode === "time") arrangeMap[album.key] = "time";
+    else delete arrangeMap[album.key];
+    try { localStorage.setItem(ARRANGE_STORE, JSON.stringify(arrangeMap)); } catch (e) { /* private mode */ }
+    ensureAlbum(album.key);
+  }
+  function rowsByPost(album) {
+    const map = new Map();
+    ((album && album.raw) || []).forEach((ph) => {
+      let group = map.get(ph.postId);
+      if (!group) { group = []; map.set(ph.postId, group); }
+      group.push(ph);
+    });
+    const groups = [...map.values()];
+    groups.forEach((g) => g.sort((a, b) => a.k - b.k));
+    groups.sort((a, b) => newest(a[0], b[0]));
+    return groups;
+  }
+
   /* Cover crops use object-fit: cover. Square tiles and album covers share a
      square window; model cards are 210×250. A face box keeps that face inside
      the window. No face (null) stays centered. */
@@ -318,9 +368,23 @@
     return `<button type="button" class="card ${kind}" data-album="${esc(a.key)}"><img src="${esc(p.thumb)}" alt="" decoding="async"${frameAttr(p, frame)} loading="eager"><b>${esc(a.title)}</b><i>${a.photos.length.toLocaleString("zh-CN")}</i></button>`;
   }
   function tiles(photos, host) {
+    host.classList.remove("by-time");
     host.innerHTML = photos.map((p, i) => (
       `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt=""${frameAttr(p)} loading="lazy" decoding="async"></button>`
     )).join("");
+    scanFaces(host);
+  }
+  function tilesByPost(groups, host) {
+    let i = 0;
+    host.classList.add("by-time");
+    host.innerHTML = groups.map((group) => {
+      const cells = group.map((p) => {
+        const html = `<button type="button" class="tile" data-i="${i}"><img src="${esc(p.thumb)}" alt=""${frameAttr(p)} loading="lazy" decoding="async"></button>`;
+        i += 1;
+        return html;
+      }).join("");
+      return `<div class="post-row" data-n="${group.length}">${cells}</div>`;
+    }).join("");
     scanFaces(host);
   }
   function syncSwipes() {
@@ -671,11 +735,19 @@
     const album = albumByKey(key);
     if (!album) return;
     albumTitle.textContent = album.title;
-    const sig = key + "\0" + sortKey + "\0" + timeDir;
+    const mode = arrangeMode(album);
+    paintArrange(album);
+    const sig = key + "\0" + sortKey + "\0" + timeDir + "\0" + mode;
     if (renderedKey === sig) return;
     renderedKey = sig;
-    album.photos = ordered(album);
-    tiles(album.photos, albumGrid);
+    if (mode === "time") {
+      const groups = rowsByPost(album);
+      album.photos = groups.flat();
+      tilesByPost(groups, albumGrid);
+    } else {
+      album.photos = ordered(album);
+      tiles(album.photos, albumGrid);
+    }
     albumPane.scrollTop = 0;
   }
 
@@ -1350,6 +1422,11 @@
       if (!b) return;
       chooseSort(b.dataset.sort);
     });
+    $("#albumArrange").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-arrange]");
+      if (!b) return;
+      chooseArrange(b.dataset.arrange);
+    });
     paintSort();
     photoBack.addEventListener("click", () => back());
     infoBtn.addEventListener("click", (e) => { e.stopPropagation(); setSheet(!sheetOpen); });
@@ -1403,6 +1480,7 @@
     $("#gateYes").onclick = () => { g.hidden = true; device.inert = false; };
   }
 
+  readArrange();
   if (history.scrollRestoration) history.scrollRestoration = "manual";
   const cfgP = fetch("site.config.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null)
     .then((c) => { gate(c && typeof c === "object" ? c : null); return c; });
