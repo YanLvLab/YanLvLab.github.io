@@ -1,5 +1,5 @@
 {
- "_note": "ids: never show. include_ids: show even though no prompt was auto-detected (use after manual check). Then run: python3 scripts/update.py --reclassify. 2121985063353237859 is the 修手 quote whose picture is already the display image of 2121647597672669387. 2112014302333063230 and 2114910533304647847 repeat pictures already published on 2112014402539180057 and 2114917840570741234. 2126340960649175393 is the fluorescent-abalone prank, not portrait work, and must stay out of the catalogue.",
+ "_note": "ids: never show. include_ids: show even though no prompt was auto-detected (use after manual check). Then run: python3 scripts/update.py --reclassify. 2121985063353237859 is the 修手 quote whose picture is already the display image of 2121647597672669387. 2112014302333063230 and 2114910533304647847 repeat pictures already published on 2112014402539180057 and 2114917840570741234. 2126340960649175393 is the fluorescent-abalone prank, not portrait work, and must stay out of the catalogue. 2128029788992606482 (ASMR site), 2128022905049252063 (Liquid Glass site), 2128011036058144938 (game) and 2127972811985842640 (news) are non-generation screenshots and must stay out.",
  "ids": [
   "2118973582579740805",
   "2112876812292567486",
@@ -18,7 +18,11 @@
   "2121985063353237859",
   "2112014302333063230",
   "2114910533304647847",
-  "2126340960649175393"
+  "2126340960649175393",
+  "2128029788992606482",
+  "2128022905049252063",
+  "2128011036058144938",
+  "2127972811985842640"
  ],
  "include_ids": []
 }

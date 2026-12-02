@@ -56,18 +56,20 @@ def main():
     feed = [p for p in new["posts"] if p.get("in_feed") is not False and not p.get("suppressed")]
     assert len(old["posts"]) == 152
     assert len(pre["posts"]) == 192
-    assert len(new["posts"]) == 417
-    assert len(feed) == 311
-    assert sum(len(p["images"]) for p in new["posts"]) == 565
+    assert len(new["posts"]) == 421
+    assert len(feed) == 310
+    assert sum(len(p["images"]) for p in new["posts"]) == 575
     echoes = [p for p in new["posts"] if p.get("category") == "灵感回响"]
-    assert len(echoes) == 64 and sum(len(p["images"]) for p in echoes) == 81
+    assert len(echoes) == 65 and sum(len(p["images"]) for p in echoes) == 82
     wind = new_posts["2127426385065152896"]
     glance = new_posts["2127588509167005920"]
-    for quiet in (wind, glance):
+    step = new_posts["2128143764615299377"]
+    for quiet in (wind, glance, step):
         assert quiet["category"] == "灵感回响" and quiet["in_feed"] is False and not quiet.get("prompt")
         assert quiet["models"] == [] and quiet["image_models"] == [None]
         assert os.path.isfile(quiet["images"][0]) and os.path.isfile(quiet["thumbs"][0])
-    quiet_ids = {wind["id"], glance["id"]}
+    assert step["text"].startswith("One lifted step") and "#AIart" in step["text"]
+    quiet_ids = {wind["id"], glance["id"], step["id"]}
     assert all(p.get("in_feed") is True and not p.get("prompt") for p in echoes if p["id"] not in quiet_ids)
     assert "2121985063353237859" not in new_posts
     violet = new_posts["2121647597672669387"]
@@ -80,7 +82,7 @@ def main():
     mirror = new_posts["2124868239339753937"]
     assert mirror["in_feed"] is True and mirror["category"] == "内衣私房" and mirror["category"] not in ("其他", "偏殿")
     gallery = Counter(lab for p in new["posts"] for lab in (p.get("image_models") or []) if lab)
-    assert gallery["韩书允"] == 132 and gallery["林知夏"] == 44 and gallery["姜宥娜"] == 32
+    assert gallery["韩书允"] == 139 and gallery["林知夏"] == 45 and gallery["姜宥娜"] == 35
     han = new_posts["2127620386842149316"]
     assert han["image_models"] == ["韩书允"] and han["in_feed"] is False and not han.get("prompt")
     lin_morning = new_posts["2127600058791338303"]
@@ -96,7 +98,26 @@ def main():
         assert new_posts[pid]["image_models"] == [lab, lab, lab, lab]
         assert new_posts[pid]["in_feed"] is False and not new_posts[pid].get("prompt")
         assert len(new_posts[pid]["images"]) == 4 and len(new_posts[pid]["thumbs"]) == 4
-    assert new["profile"]["followers"] == 5728
+    assert new["profile"]["followers"] == 5719
+    assert "2126340960649175393" not in new_posts
+    lin_mirror = new_posts["2128133956000534834"]
+    assert lin_mirror["image_models"] == ["林知夏"] and lin_mirror["in_feed"] is False and not lin_mirror.get("prompt")
+    study = new_posts["2127973057956602245"]
+    assert study["image_models"] == ["韩书允", "韩书允", "韩书允", "韩书允"] and study["in_feed"] is False and not study.get("prompt")
+    kang_morning = new_posts["2127960605856497849"]
+    assert kang_morning["image_models"] == ["姜宥娜", "姜宥娜", "姜宥娜"] and kang_morning["in_feed"] is False and not kang_morning.get("prompt")
+    han_winter = new_posts["2127955106813583571"]
+    assert han_winter["image_models"] == ["韩书允", "韩书允", "韩书允"] and han_winter["in_feed"] is False and not han_winter.get("prompt")
+    hidden = json.load(open("data/hidden.json", encoding="utf-8"))["ids"]
+    for hid in ("2126340960649175393", "2128029788992606482", "2128022905049252063", "2128011036058144938", "2127972811985842640"):
+        assert hid in hidden and hid not in new_posts
+    for rel in ("images/2126340960649175393_1.jpg", "images/2126340960649175393_2.jpg",
+                "images/thumb/2126340960649175393_1.webp", "images/thumb/2126340960649175393_2.webp"):
+        assert not os.path.exists(rel), rel
+    manifest = json.load(open("data/archive_manifest.json", encoding="utf-8"))
+    focal_faces = json.load(open("data/focal.json", encoding="utf-8"))["faces"]
+    assert not any("2126340960649175393" in x for x in manifest)
+    assert not any("2126340960649175393" in k for k in focal_faces)
     assert new["profile"]["bio"] == (
         "Law · History · Philosophy · Faith · AI · Catholic✝️\n"
         "AIart: https://t.co/YGd1b9oRUk\n"
