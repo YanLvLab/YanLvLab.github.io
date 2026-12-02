@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -77,17 +77,21 @@
           </section>
 
           <section class="pane pane-light" id="album" hidden>
-            <header class="album-bar">
-              <div class="album-top">
-                <button type="button" class="lg glass-dot" id="albumBack" aria-label="返回">
-                  <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
-                <h1 id="albumTitle"></h1>
-                <span></span>
+            <header class="album-bar" id="albumBar">
+              <div id="albumTopMount">
+                <div class="album-top">
+                  <button type="button" class="lg glass-dot" id="albumBack" aria-label="返回">
+                    <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <h1 id="albumTitle"></h1>
+                  <span></span>
+                </div>
               </div>
-              <div class="lg sort" id="albumArrange" role="group" aria-label="排列" hidden>
-                <button type="button" data-arrange="tile" aria-pressed="true">平铺</button>
-                <button type="button" data-arrange="time" aria-pressed="false">按时间</button>
+              <div id="albumArrange" hidden>
+                <div class="lg sort" role="group" aria-label="排列">
+                  <button type="button" data-arrange="tile" aria-pressed="true">平铺</button>
+                  <button type="button" data-arrange="time" aria-pressed="false">按时间</button>
+                </div>
               </div>
               <div class="lg sort" id="albumSort" role="group" aria-label="排序">
                 <button type="button" data-sort="time" data-dir="new" aria-pressed="true">时间早晚</button>
@@ -95,7 +99,7 @@
                 <button type="button" data-sort="likes" aria-pressed="false">点赞量</button>
               </div>
             </header>
-            <div class="tight" id="albumGrid"></div>
+            <div class="tight" id="albumGrid" data-glisse-backdrop=""></div>
           </section>
 
           <section class="pane pane-light" id="searchPane" hidden>
@@ -126,13 +130,15 @@
           </nav>
 
           <section class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="照片">
-            <div class="stage" id="stage"><img id="photo" alt="" draggable="false"></div>
-            <div class="viewer-bar">
-              <button type="button" class="lg glass-pill" id="photoBack">
-                <svg viewBox="0 0 13 22" aria-hidden="true"><path d="M10.5 2.2 3 11l7.5 8.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span id="photoBackLabel"></span>
-              </button>
-              <button type="button" class="lg glass-dot bang" id="infoBtn" aria-expanded="false">!</button>
+            <img id="photoBleed" class="viewer-bleed" alt="" data-glisse-backdrop="" crossorigin="anonymous" draggable="false">
+            <div class="stage" id="stage"><img id="photo" alt="" draggable="false" crossorigin="anonymous"></div>
+            <div class="viewer-bar" id="viewerBar">
+              <div id="viewerChrome">
+                <button type="button" class="lg glass-pill" id="photoBack">
+                  <span id="photoBackLabel">Back</span>
+                </button>
+                <button type="button" class="lg glass-dot bang" id="infoBtn" aria-expanded="false">!</button>
+              </div>
             </div>
             <div class="sheet" id="sheet" aria-hidden="true">
               <button type="button" class="grab" id="grab" aria-label="关闭"></button>
@@ -158,5 +164,6 @@
 </div>
 <noscript><p class="noscript">请启用 JavaScript 浏览作品集。</p></noscript>
 <script src="assets/app.js" defer></script>
+<script src="assets/chrome.js" defer></script>
 </body>
 </html>

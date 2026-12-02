@@ -384,6 +384,44 @@ input { font-size: 17px; }
   text-align: center;
   letter-spacing: -.02em;
 }
+/* The open-album bar is Glisse glass. The page behind it has to stay visible,
+   including once the grid scrolls under the sticky header. The all-albums
+   bar keeps the flat fade. */
+#album > .album-bar {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.album-top-glass {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 2px;
+  border-radius: 22px;
+  color: var(--ink);
+}
+.album-back {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+}
+.album-back svg { width: 12px; height: 20px; display: block; }
+.album-top-glass h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#albumArrange { align-self: flex-start; }
+#albumArrange > .lg-segmented { max-width: 100%; }
 #album {
   z-index: 3;
   transform: translateX(104%);
@@ -504,9 +542,21 @@ input { font-size: 17px; }
   transition: transform .42s var(--spring), opacity .28s linear;
 }
 .viewer.is-open { transform: none; opacity: 1; }
+.viewer-bleed {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(28px) saturate(1.2) brightness(.55);
+  pointer-events: none;
+  z-index: 0;
+}
 .stage {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -531,7 +581,42 @@ input { font-size: 17px; }
   padding: calc(var(--sat) + 8px) 12px 0;
   pointer-events: none;
 }
-.viewer-bar button { pointer-events: auto; }
+.viewer-bar button,
+.viewer-bar #viewerChrome > * { pointer-events: auto; }
+#viewerChrome {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  pointer-events: none;
+}
+.viewer-back,
+.viewer-bang {
+  color: #1c1c1e;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+.viewer-back {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  font-size: 17px;
+  line-height: 1;
+}
+.viewer-bang {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+.viewer-bang[aria-expanded="true"] { color: var(--blue); }
 .glass-pill, .glass-dot {
   display: inline-flex;
   align-items: center;
