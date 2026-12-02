@@ -332,18 +332,45 @@
       hint.hidden = row.scrollWidth - row.clientWidth - row.scrollLeft <= 24;
     });
   }
-  /* Manual wrap for the 相簿 strip only. Two cloned sets sit on each side of
-     the real covers, so a flick coasts straight through the seam. The scroll
-     offset is shifted by one set width only after that coast ends. Nothing
-     auto-advances. */
+  /* 相簿 strip. Cloned bands on each side let a flick coast through the seam.
+     The offset shifts by one set width only after a native coast has stopped,
+     so the browser's own momentum is never cancelled. The same shift runs
+     during the slow auto-drift, which owns scrollLeft itself: the bands
+     repeat, so the shift does not move pixels. A native flick still is not
+     rebased until it rests. */
+  const ALBUM_DRIFT = 28;
+  const ALBUM_DRIFT_RAMP = 0.9;
+  const ALBUM_FLICK_DECAY = 2.4;
   let loopLock = false;
   let loopGeom = null;
-  function mountAlbumLoop() {
+  let loopSide = 2;
+  let loopWatch = 0;
+  let driftRaf = 0;
+  let driftDrive = false;
+  let expectedScroll = null;
+  let driftPos = null;
+  let driftCruise = 0;
+  let driftLast = 0;
+  let driftViewW = -1;
+  let flickV = 0;
+  let userCoasting = false;
+  let lastPointerType = "";
+  let blockClick = 0;
+  let drag = null;
+  let dragMoveOn = false;
+  const stripPointers = new Set();
+  function albumGap() {
+    const g = parseFloat(getComputedStyle(albumRow).columnGap);
+    return g > 0 ? g : 10;
+  }
+  function mountAlbumLoop(minSide) {
+    const keep = albumRow.dataset.loop === "on" ? albumLoopGeom() : null;
+    const keepLeft = albumRow.scrollLeft;
     albumRow.querySelectorAll(":scope > .card.is-clone").forEach((n) => n.remove());
     delete albumRow.dataset.loop;
     loopGeom = null;
     const real = [...albumRow.querySelectorAll(":scope > .card")];
-    if (real.length < 2) return;
+    if (real.length < 2) { loopSide = 0; return; }
     const clone = (node) => {
       const c = node.cloneNode(true);
       c.classList.add("is-clone");
@@ -352,9 +379,27 @@
       return c;
     };
     const band = () => real.map(clone);
-    albumRow.prepend(...band(), ...band());
-    albumRow.append(...band(), ...band());
+    let side = minSide >= 2 ? minSide : 2;
+    if (!(minSide >= 2)) {
+      const w = real[0].getBoundingClientRect().width;
+      const viewW = albumRow.clientWidth;
+      const est = w > 1 ? real.length * (w + albumGap()) - albumGap() : 0;
+      if (est > 1 && viewW > 0) side = Math.max(2, Math.min(12, Math.ceil(viewW / est) + 1));
+    }
+    loopSide = side;
+    for (let i = 0; i < side; i++) albumRow.prepend(...band());
+    for (let i = 0; i < side; i++) albumRow.append(...band());
     albumRow.dataset.loop = "on";
+    if (keep && keep.setW > 1 && !collections.hidden) {
+      const geom = albumLoopGeom();
+      if (geom && geom.setW > 1) {
+        const span = ((keepLeft - keep.head) % keep.setW + keep.setW) % keep.setW;
+        loopLock = true;
+        albumRow.scrollLeft = geom.head + Math.min(span, geom.setW - 0.5);
+        loopLock = false;
+        expectedScroll = driftPos = albumRow.scrollLeft;
+      }
+    }
   }
   function albumLoopGeom() {
     if (loopGeom) return loopGeom;
@@ -371,33 +416,66 @@
     loopGeom = { head, setW };
     return loopGeom;
   }
-  function rebaseAlbumLoop() {
+  function shiftAlbumLoop() {
     if (loopLock || collections.hidden || app.classList.contains("is-zooming")) return;
     const geom = albumLoopGeom();
     if (!geom) return;
     const { head, setW } = geom;
     let shifted = albumRow.scrollLeft;
     let guard = 0;
-    while (shifted < head - 0.25 && guard++ < 8) shifted += setW;
-    while (shifted >= head + setW - 0.25 && guard++ < 8) shifted -= setW;
+    while (shifted < head - 0.25 && guard++ < 16) shifted += setW;
+    while (shifted >= head + setW - 0.25 && guard++ < 16) shifted -= setW;
     if (Math.abs(shifted - albumRow.scrollLeft) < 0.5) return;
-    /* The strip repeats, so this shift does not move the pixels. It runs only
-       once the coast has already stopped, and never mid-flick. */
     loopLock = true;
     albumRow.scrollLeft = shifted;
     loopLock = false;
+    expectedScroll = albumRow.scrollLeft;
   }
-  let loopWatch = 0;
+  function rebaseAlbumLoop() {
+    shiftAlbumLoop();
+  }
+  function refreshAlbumLoop() {
+    if (albumRow.dataset.loop !== "on" || collections.hidden) return;
+    loopGeom = null;
+    const geom = albumLoopGeom();
+    if (!geom || !(geom.setW > 1)) return;
+    const need = Math.max(2, Math.min(12, Math.ceil((albumRow.clientWidth + 8) / geom.setW) + 1));
+    if (need > loopSide) mountAlbumLoop(need);
+    else rebaseAlbumLoop();
+  }
+  /* Fractional scrollLeft, so a sub-pixel drift still accumulates on engines
+     that truncate the property. A period shift (jump of a whole set) is kept;
+     truncation of less than a pixel is not. */
+  function commitStrip(pos) {
+    driftDrive = true;
+    albumRow.scrollLeft = pos;
+    shiftAlbumLoop();
+    const actual = albumRow.scrollLeft;
+    expectedScroll = actual;
+    driftDrive = false;
+    const jump = actual - pos;
+    driftPos = Math.abs(jump) > 2 ? pos + jump : pos;
+  }
   function watchAlbumLoop() {
     cancelAnimationFrame(loopWatch);
     let prev = albumRow.scrollLeft;
     let still = 0;
     const tick = () => {
       if (loopLock || collections.hidden) return;
+      if (driftDrive || stripPointers.size > 0) {
+        still = 0;
+        prev = albumRow.scrollLeft;
+        loopWatch = requestAnimationFrame(tick);
+        return;
+      }
       const sl = albumRow.scrollLeft;
       if (Math.abs(sl - prev) < 0.35) {
         still++;
-        if (still >= 5) { rebaseAlbumLoop(); return; }
+        if (still >= 5) {
+          userCoasting = false;
+          rebaseAlbumLoop();
+          return;
+        }
       } else {
         still = 0;
         prev = sl;
@@ -405,6 +483,151 @@
       loopWatch = requestAnimationFrame(tick);
     };
     loopWatch = requestAnimationFrame(tick);
+  }
+  function motionReduced() {
+    return matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  /* Hover pauses on the whole 相簿 card. A touch can leave :hover stuck after
+     the finger lifts, so a touch pointer never counts as hovering. */
+  function stripHovered() {
+    if (lastPointerType === "touch") return false;
+    if (!albumBlock.matches(":hover")) return false;
+    if (lastPointerType === "mouse" || lastPointerType === "pen") return true;
+    return matchMedia("(hover: hover) and (pointer: fine)").matches;
+  }
+  function stopDragMove() {
+    if (!dragMoveOn) return;
+    dragMoveOn = false;
+    removeEventListener("pointermove", onStripPointerMove);
+  }
+  function onStripPointerDown(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    lastPointerType = e.pointerType;
+    stripPointers.add(e.pointerId);
+    cancelAnimationFrame(loopWatch);
+    userCoasting = false;
+    flickV = 0;
+    if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+    if (!(e.target instanceof Element) || !e.target.closest("#albumRow")) return;
+    if (drag) return;
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      lastX: e.clientX,
+      lastT: performance.now(),
+      vx: 0,
+      moved: false,
+    };
+    dragMoveOn = true;
+    addEventListener("pointermove", onStripPointerMove, { passive: false });
+  }
+  function onStripPointerMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        stopDragMove();
+        drag = null;
+        return;
+      }
+      drag.moved = true;
+      blockClick = performance.now();
+      albumRow.classList.add("is-dragging");
+    }
+    const now = performance.now();
+    const step = e.clientX - drag.lastX;
+    const dt = now - drag.lastT;
+    if (dt > 0 && dt < 100) drag.vx = drag.vx * 0.35 + (-step / dt * 1000) * 0.65;
+    drag.lastX = e.clientX;
+    drag.lastT = now;
+    if (driftPos == null || Math.abs(driftPos - albumRow.scrollLeft) > 2) driftPos = albumRow.scrollLeft;
+    driftPos -= step;
+    commitStrip(driftPos);
+    e.preventDefault();
+  }
+  function endStripPointer(e, cancelled) {
+    stripPointers.delete(e.pointerId);
+    if (!drag || drag.id !== e.pointerId) return;
+    const moved = drag.moved;
+    let vx = drag.vx;
+    const since = performance.now() - drag.lastT;
+    stopDragMove();
+    drag = null;
+    albumRow.classList.remove("is-dragging");
+    if (!moved) return;
+    blockClick = performance.now();
+    if (cancelled || since > 50) return;
+    if (Math.abs(vx) < 80) return;
+    flickV = Math.max(-2000, Math.min(2000, vx));
+  }
+  function stepAlbumDrift(now) {
+    driftRaf = requestAnimationFrame(stepAlbumDrift);
+    const dt = driftLast ? Math.min(0.048, (now - driftLast) / 1000) : 0;
+    driftLast = now;
+    const live = view.screen === "collections" && !collections.hidden && albumRow.dataset.loop === "on" && !app.classList.contains("is-zooming");
+    if (!live) {
+      driftCruise = 0;
+      flickV = 0;
+      driftViewW = -1;
+      userCoasting = false;
+      return;
+    }
+    const vw = albumRow.clientWidth;
+    if (vw !== driftViewW) {
+      driftViewW = vw;
+      refreshAlbumLoop();
+    }
+    if (stripPointers.size > 0) {
+      driftCruise = 0;
+      flickV = 0;
+      return;
+    }
+    if (Math.abs(flickV) > 8 && dt > 0) {
+      driftCruise = 0;
+      if (driftPos == null || Math.abs(driftPos - albumRow.scrollLeft) > 2) driftPos = albumRow.scrollLeft;
+      driftPos += flickV * dt;
+      commitStrip(driftPos);
+      flickV *= Math.exp(-ALBUM_FLICK_DECAY * dt);
+      if (Math.abs(flickV) <= 8) flickV = 0;
+      return;
+    }
+    flickV = 0;
+    if (userCoasting || stripHovered() || motionReduced()) {
+      driftCruise = 0;
+      return;
+    }
+    if (!(dt > 0)) return;
+    if (driftPos == null || Math.abs(driftPos - albumRow.scrollLeft) > 2) driftPos = albumRow.scrollLeft;
+    driftCruise = Math.min(1, driftCruise + dt / ALBUM_DRIFT_RAMP);
+    const ramp = driftCruise * driftCruise * (3 - 2 * driftCruise);
+    driftPos += ALBUM_DRIFT * ramp * dt;
+    commitStrip(driftPos);
+  }
+  function armAlbumDrift() {
+    if (driftRaf) return;
+    albumBlock.addEventListener("pointerdown", onStripPointerDown);
+    albumBlock.addEventListener("click", (e) => {
+      if (!blockClick || performance.now() - blockClick > 700) return;
+      blockClick = 0;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    albumRow.addEventListener("dragstart", (e) => e.preventDefault());
+    addEventListener("pointerdown", (e) => { lastPointerType = e.pointerType; }, true);
+    addEventListener("pointermove", (e) => { lastPointerType = e.pointerType; }, true);
+    addEventListener("pointerup", (e) => endStripPointer(e, false));
+    addEventListener("pointercancel", (e) => endStripPointer(e, true));
+    addEventListener("blur", () => {
+      stripPointers.clear();
+      stopDragMove();
+      drag = null;
+      flickV = 0;
+      albumRow.classList.remove("is-dragging");
+    });
+    driftRaf = requestAnimationFrame(stepAlbumDrift);
   }
   function cardInView(row, key) {
     const port = row.getBoundingClientRect();
@@ -766,8 +989,8 @@
 
     const tabOn = next.screen !== "photo";
     $("#tabbar").hidden = !tabOn;
-    if (!collections.hidden) rebaseAlbumLoop();
-    if (next.screen === "collections") requestAnimationFrame(() => { rebaseAlbumLoop(); syncSwipes(); });
+    if (!collections.hidden) refreshAlbumLoop();
+    if (next.screen === "collections") requestAnimationFrame(() => { refreshAlbumLoop(); syncSwipes(); });
     if (next.screen === "photo") {
       viewer.hidden = false;
       viewer.style.transition = "";
@@ -1090,10 +1313,23 @@
     });
     modelRow.addEventListener("scroll", syncSwipes, { passive: true });
     albumRow.addEventListener("scroll", () => {
+      if (loopLock || driftDrive) return;
+      /* Chrome fires the scroll event after scrollLeft returns, so a drift
+         step would otherwise look like a user coast and stop the next one. */
+      if (expectedScroll != null && Math.abs(albumRow.scrollLeft - expectedScroll) <= 1) return;
+      expectedScroll = null;
       syncSwipes();
-      if (!loopLock) watchAlbumLoop();
+      userCoasting = true;
+      driftPos = albumRow.scrollLeft;
+      watchAlbumLoop();
     }, { passive: true });
-    addEventListener("resize", () => { loopGeom = null; rebaseAlbumLoop(); syncSwipes(); });
+    addEventListener("resize", () => {
+      loopGeom = null;
+      driftViewW = -1;
+      refreshAlbumLoop();
+      syncSwipes();
+    });
+    armAlbumDrift();
     searchAlbums.addEventListener("click", openAlbum);
     libGrid.addEventListener("click", (e) => {
       const b = e.target.closest(".tile");

@@ -203,6 +203,7 @@ input { font-size: 17px; }
 #albumRow {
   position: relative;
   overscroll-behavior-x: contain;
+  overflow-anchor: none;
   /* Free coast, like an iOS strip. Mandatory snap was cutting the flick off
      on the next cover and hitching again when the wrap corrected itself. */
   scroll-snap-type: none;
@@ -222,6 +223,8 @@ input { font-size: 17px; }
 }
 #modelRow { padding-inline: 0; }
 #albumRow { scroll-snap-type: none; }
+#albumRow.is-dragging,
+#albumRow.is-dragging .card { cursor: grabbing; }
 .row::-webkit-scrollbar { display: none; }
 .swipe {
   position: absolute;
