@@ -4,11 +4,11 @@
   "username": "GenRyoma",
   "bio": "Law · History · Philosophy · Faith · AI · Catholic✝️\nAIart: https://t.co/YGd1b9oRUk\nASMR: https://t.co/KcaNBKvhw0",
   "url": "https://x.com/GenRyoma",
-  "followers": 5719,
+  "followers": 5716,
   "avatar": "images/avatar.jpg",
   "banner": "images/banner.jpg"
  },
- "last_updated": "2026-12-03T00:05:01+08:00",
+ "last_updated": "2026-12-03T23:49:55+08:00",
  "series_order": [
   "韩书允",
   "林知夏",
@@ -46,6 +46,164 @@
   }
  ],
  "posts": [
+  {
+   "id": "2128509563481792801",
+   "created_at": "2026-12-03T23:20:00+08:00",
+   "text": "She looks aside and lets the hour drift away.\n\n#HanSeoyun #StudioPortrait",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2128509563481792801",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYnukYrbIAAMmjk.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYnukYobgAARJo9.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYnukYqaUAAtmEk.jpg",
+     "w": 720,
+     "h": 1280
+    }
+   ],
+   "images": [
+    "images/2128509563481792801_1.jpg",
+    "images/2128509563481792801_2.jpg",
+    "images/2128509563481792801_3.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2128509563481792801_1.webp",
+    "images/thumb/2128509563481792801_2.webp",
+    "images/thumb/2128509563481792801_3.webp"
+   ],
+   "metrics": {
+    "impressions": 51,
+    "likes": 1,
+    "bookmarks": 0,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [
+    "韩书允"
+   ],
+   "models": [
+    "韩书允"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "韩书允",
+    "韩书允",
+    "韩书允"
+   ],
+   "category": "城市日常"
+  },
+  {
+   "id": "2128494415580909982",
+   "created_at": "2026-12-03T22:19:48+08:00",
+   "text": "A cooler gray, a warmer glow,\nThe morning takes its time to show.\n\n#LinZhixia #StudioPortrait",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2128494415580909982",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYnuYpmbsAAkth6.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYnuYrOakAAAz0k.jpg",
+     "w": 720,
+     "h": 1280
+    },
+    {
+     "src": "https://pbs.twimg.com/media/HYnuYplbEAAYszU.jpg",
+     "w": 720,
+     "h": 1280
+    }
+   ],
+   "images": [
+    "images/2128494415580909982_1.jpg",
+    "images/2128494415580909982_2.jpg",
+    "images/2128494415580909982_3.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2128494415580909982_1.webp",
+    "images/thumb/2128494415580909982_2.webp",
+    "images/thumb/2128494415580909982_3.webp"
+   ],
+   "metrics": {
+    "impressions": 129,
+    "likes": 4,
+    "bookmarks": 2,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [
+    "林知夏"
+   ],
+   "models": [
+    "林知夏"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "林知夏",
+    "林知夏",
+    "林知夏"
+   ],
+   "category": "城市日常"
+  },
+  {
+   "id": "2128385462947762609",
+   "created_at": "2026-12-03T15:06:52+08:00",
+   "text": "今天给通勤装加一点小心机，波点丝袜也能穿出高级感。\n#林知夏 #每日OOTD",
+   "thread": [],
+   "caption": "",
+   "prompt": "",
+   "prompt_source": null,
+   "url": "https://x.com/GenRyoma/status/2128385462947762609",
+   "quote": false,
+   "media": [
+    {
+     "src": "https://pbs.twimg.com/media/HYmLS0sbMAAg6a3.jpg",
+     "w": 941,
+     "h": 1672
+    }
+   ],
+   "images": [
+    "images/2128385462947762609_1.jpg"
+   ],
+   "thumbs": [
+    "images/thumb/2128385462947762609_1.webp"
+   ],
+   "metrics": {
+    "impressions": 310,
+    "likes": 5,
+    "bookmarks": 1,
+    "reposts": 0,
+    "replies": 0
+   },
+   "series": [
+    "林知夏"
+   ],
+   "models": [
+    "林知夏"
+   ],
+   "in_feed": false,
+   "image_models": [
+    "林知夏"
+   ],
+   "category": "城市日常"
+  },
   {
    "id": "2128143764615299377",
    "created_at": "2026-12-02T23:06:27+08:00",
@@ -108,9 +266,9 @@
     "images/thumb/2128133956000534834_1.webp"
    ],
    "metrics": {
-    "impressions": 165,
-    "likes": 3,
-    "bookmarks": 0,
+    "impressions": 492,
+    "likes": 6,
+    "bookmarks": 1,
     "reposts": 0,
     "replies": 0
    },
@@ -171,9 +329,9 @@
     "images/thumb/2127973057956602245_4.webp"
    ],
    "metrics": {
-    "impressions": 350,
-    "likes": 5,
-    "bookmarks": 2,
+    "impressions": 477,
+    "likes": 6,
+    "bookmarks": 3,
     "reposts": 0,
     "replies": 1
    },
@@ -230,7 +388,7 @@
     "images/thumb/2127960605856497849_3.webp"
    ],
    "metrics": {
-    "impressions": 344,
+    "impressions": 433,
     "likes": 6,
     "bookmarks": 0,
     "reposts": 0,
@@ -288,7 +446,7 @@
     "images/thumb/2127955106813583571_3.webp"
    ],
    "metrics": {
-    "impressions": 354,
+    "impressions": 459,
     "likes": 7,
     "bookmarks": 3,
     "reposts": 0,
@@ -332,7 +490,7 @@
     "images/thumb/2127620386842149316_1.webp"
    ],
    "metrics": {
-    "impressions": 458,
+    "impressions": 685,
     "likes": 13,
     "bookmarks": 2,
     "reposts": 0,
@@ -388,9 +546,9 @@
     "images/thumb/2127600058791338303_3.webp"
    ],
    "metrics": {
-    "impressions": 321,
-    "likes": 4,
-    "bookmarks": 2,
+    "impressions": 489,
+    "likes": 5,
+    "bookmarks": 1,
     "reposts": 0,
     "replies": 0
    },
@@ -446,7 +604,7 @@
     "images/thumb/2127590549477863637_3.webp"
    ],
    "metrics": {
-    "impressions": 312,
+    "impressions": 450,
     "likes": 5,
     "bookmarks": 1,
     "reposts": 0,
@@ -528,7 +686,7 @@
     "images/thumb/2127561314566353288_1.webp"
    ],
    "metrics": {
-    "impressions": 366,
+    "impressions": 513,
     "likes": 8,
     "bookmarks": 1,
     "reposts": 0,
