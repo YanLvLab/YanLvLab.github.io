@@ -56,9 +56,9 @@ def main():
     feed = [p for p in new["posts"] if p.get("in_feed") is not False and not p.get("suppressed")]
     assert len(old["posts"]) == 152
     assert len(pre["posts"]) == 192
-    assert len(new["posts"]) == 424
-    assert len(feed) == 310
-    assert sum(len(p["images"]) for p in new["posts"]) == 582
+    assert len(new["posts"]) == 427
+    assert len(feed) == 311
+    assert sum(len(p["images"]) for p in new["posts"]) == 591
     echoes = [p for p in new["posts"] if p.get("category") == "灵感回响"]
     assert len(echoes) == 65 and sum(len(p["images"]) for p in echoes) == 82
     wind = new_posts["2127426385065152896"]
@@ -82,7 +82,7 @@ def main():
     mirror = new_posts["2124868239339753937"]
     assert mirror["in_feed"] is True and mirror["category"] == "内衣私房" and mirror["category"] not in ("其他", "偏殿")
     gallery = Counter(lab for p in new["posts"] for lab in (p.get("image_models") or []) if lab)
-    assert gallery["韩书允"] == 142 and gallery["林知夏"] == 49 and gallery["姜宥娜"] == 35
+    assert gallery["韩书允"] == 142 and gallery["林知夏"] == 53 and gallery["姜宥娜"] == 39
     han = new_posts["2127620386842149316"]
     assert han["image_models"] == ["韩书允"] and han["in_feed"] is False and not han.get("prompt")
     lin_morning = new_posts["2127600058791338303"]
@@ -98,7 +98,7 @@ def main():
         assert new_posts[pid]["image_models"] == [lab, lab, lab, lab]
         assert new_posts[pid]["in_feed"] is False and not new_posts[pid].get("prompt")
         assert len(new_posts[pid]["images"]) == 4 and len(new_posts[pid]["thumbs"]) == 4
-    assert new["profile"]["followers"] == 5716
+    assert new["profile"]["followers"] == 5719
     assert "2126340960649175393" not in new_posts
     lin_mirror = new_posts["2128133956000534834"]
     assert lin_mirror["image_models"] == ["林知夏"] and lin_mirror["in_feed"] is False and not lin_mirror.get("prompt")
@@ -117,13 +117,29 @@ def main():
     commute = new_posts["2128385462947762609"]
     assert commute["image_models"] == ["林知夏"] and commute["in_feed"] is False and not commute.get("prompt")
     assert commute["category"] != "灵感回响" and len(commute["images"]) == 1
+    swim = new_posts["2128747515197698300"]
+    assert swim["in_feed"] is True and swim["category"] == "泳装" and swim["prompt_source"] == "thread"
+    assert swim["models"] == [] and swim["image_models"] == [None] and len(swim["images"]) == 1
+    assert swim["prompt"].startswith("画幅与摄影风格") and "负面提示词" in swim["prompt"] and "70–85mm" in swim["prompt"]
+    assert swim["category"] != "灵感回响"
+    beam = new_posts["2128701294999490670"]
+    assert beam["image_models"] == ["林知夏", "林知夏", "林知夏", "林知夏"] and beam["in_feed"] is False and not beam.get("prompt")
+    assert beam["category"] != "灵感回响" and len(beam["images"]) == 4
+    pane = new_posts["2128677523806703973"]
+    assert pane["image_models"] == ["姜宥娜", "姜宥娜", "姜宥娜", "姜宥娜"] and pane["in_feed"] is False and not pane.get("prompt")
+    assert pane["category"] != "灵感回响" and len(pane["images"]) == 4
+    feed_ids = {p["id"] for p in feed}
+    assert swim["id"] in feed_ids and beam["id"] not in feed_ids and pane["id"] not in feed_ids
     hidden = json.load(open("data/hidden.json", encoding="utf-8"))["ids"]
     for hid in ("2126340960649175393", "2128029788992606482", "2128022905049252063", "2128011036058144938", "2127972811985842640",
                 "2127769667574067311", "2127702528796262760", "2127690469710995898", "2127646640152690781", "2127621405256937793",
-                "2128314466953756860"):
+                "2128314466953756860", "2128869523331907839", "2128752599864410574", "2128738298600501267", "2128672789360230706"):
         assert hid in hidden and hid not in new_posts
-    assert not any("2128314466953756860" in x for x in json.load(open("data/archive_manifest.json", encoding="utf-8")))
-    assert not any("2128314466953756860" in k for k in json.load(open("data/focal.json", encoding="utf-8"))["faces"])
+    manifest = json.load(open("data/archive_manifest.json", encoding="utf-8"))
+    focal_faces = json.load(open("data/focal.json", encoding="utf-8"))["faces"]
+    for hid in ("2128314466953756860", "2128869523331907839", "2128752599864410574", "2128738298600501267", "2128672789360230706"):
+        assert not any(hid in x for x in manifest)
+        assert not any(hid in k for k in focal_faces)
     for rel in ("images/2126340960649175393_1.jpg", "images/2126340960649175393_2.jpg",
                 "images/thumb/2126340960649175393_1.webp", "images/thumb/2126340960649175393_2.webp"):
         assert not os.path.exists(rel), rel
