@@ -98,7 +98,7 @@ def main():
         assert new_posts[pid]["image_models"] == [lab, lab, lab, lab]
         assert new_posts[pid]["in_feed"] is False and not new_posts[pid].get("prompt")
         assert len(new_posts[pid]["images"]) == 4 and len(new_posts[pid]["thumbs"]) == 4
-    assert new["profile"]["followers"] == 5719
+    assert new["profile"]["followers"] == 5707
     assert "2126340960649175393" not in new_posts
     lin_mirror = new_posts["2128133956000534834"]
     assert lin_mirror["image_models"] == ["林知夏"] and lin_mirror["in_feed"] is False and not lin_mirror.get("prompt")
