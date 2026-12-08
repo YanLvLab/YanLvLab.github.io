@@ -1,5 +1,5 @@
 {
- "_note": "ids: never show. include_ids: show even though no prompt was auto-detected (use after manual check). Then run: python3 scripts/update.py --reclassify. 2121985063353237859 is the 修手 quote whose picture is already the display image of 2121647597672669387. 2112014302333063230 and 2114910533304647847 repeat pictures already published on 2112014402539180057 and 2114917840570741234. 2126340960649175393 is the fluorescent-abalone prank, not portrait work, and must stay out of the catalogue. 2128029788992606482 (ASMR site), 2128022905049252063 (Liquid Glass site), 2128011036058144938 (game) and 2127972811985842640 (news) are non-generation screenshots and must stay out. 2127769667574067311 (双日凌空 screenshot), 2127702528796262760 (人祸 news screenshot), 2127690469710995898 (hotpot news screenshot), 2127646640152690781 (site UI screenshot) and 2127621405256937793 (圣诞快乐 game share) are non-generation posts and must stay out. 2128314466953756860 is GTA6 news screenshots, not 生图, and must stay out. 2128869523331907839 (《文革受难者》 book-cover commemoration), 2128752599864410574 (SANCTUM website screenshot), 2128738298600501267 (1950s religious-policy historical-text screenshot) and 2128672789360230706 (Impolite popcorn animated GIF) are not 生图 and must stay out. 2129782811104325918 is two historical-text screenshots used as commentary, not 生图, and must stay out.",
+ "_note": "ids: never show. include_ids: show even though no prompt was auto-detected (use after manual check). Then run: python3 scripts/update.py --reclassify. 2121985063353237859 is the 修手 quote whose picture is already the display image of 2121647597672669387. 2112014302333063230 and 2114910533304647847 repeat pictures already published on 2112014402539180057 and 2114917840570741234. 2126340960649175393 is the fluorescent-abalone prank, not portrait work, and must stay out of the catalogue. 2128029788992606482 (ASMR site), 2128022905049252063 (Liquid Glass site), 2128011036058144938 (game) and 2127972811985842640 (news) are non-generation screenshots and must stay out. 2127769667574067311 (双日凌空 screenshot), 2127702528796262760 (人祸 news screenshot), 2127690469710995898 (hotpot news screenshot), 2127646640152690781 (site UI screenshot) and 2127621405256937793 (圣诞快乐 game share) are non-generation posts and must stay out. 2128314466953756860 is GTA6 news screenshots, not 生图, and must stay out. 2128869523331907839 (《文革受难者》 book-cover commemoration), 2128752599864410574 (SANCTUM website screenshot), 2128738298600501267 (1950s religious-policy historical-text screenshot) and 2128672789360230706 (Impolite popcorn animated GIF) are not 生图 and must stay out. 2129782811104325918 is two historical-text screenshots used as commentary, not 生图, and must stay out. 2130312778389029235 (创世纪2：人与乐园, 11 bible comic pages) and 2130303327988855033 (《圣经》的经典故事：创世七日, 4 bible comic pages) are not 生图 and must stay out.",
  "ids": [
   "2118973582579740805",
   "2112876812292567486",
@@ -33,7 +33,9 @@
   "2128752599864410574",
   "2128738298600501267",
   "2128672789360230706",
-  "2129782811104325918"
+  "2129782811104325918",
+  "2130312778389029235",
+  "2130303327988855033"
  ],
  "include_ids": []
 }
