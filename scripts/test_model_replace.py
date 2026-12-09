@@ -56,9 +56,9 @@ def main():
     feed = [p for p in new["posts"] if p.get("in_feed") is not False and not p.get("suppressed")]
     assert len(old["posts"]) == 152
     assert len(pre["posts"]) == 192
-    assert len(new["posts"]) == 435
-    assert len(feed) == 316
-    assert sum(len(p["images"]) for p in new["posts"]) == 607
+    assert len(new["posts"]) == 442
+    assert len(feed) == 323
+    assert sum(len(p["images"]) for p in new["posts"]) == 614
     echoes = [p for p in new["posts"] if p.get("category") == "灵感回响"]
     assert len(echoes) == 65 and sum(len(p["images"]) for p in echoes) == 82
     wind = new_posts["2127426385065152896"]
@@ -82,7 +82,7 @@ def main():
     mirror = new_posts["2124868239339753937"]
     assert mirror["in_feed"] is True and mirror["category"] == "内衣私房" and mirror["category"] not in ("其他", "偏殿")
     gallery = Counter(lab for p in new["posts"] for lab in (p.get("image_models") or []) if lab)
-    assert gallery["韩书允"] == 148 and gallery["林知夏"] == 59 and gallery["姜宥娜"] == 39
+    assert gallery["韩书允"] == 148 and gallery["林知夏"] == 60 and gallery["姜宥娜"] == 39
     han = new_posts["2127620386842149316"]
     assert han["image_models"] == ["韩书允"] and han["in_feed"] is False and not han.get("prompt")
     lin_morning = new_posts["2127600058791338303"]
@@ -98,7 +98,7 @@ def main():
         assert new_posts[pid]["image_models"] == [lab, lab, lab, lab]
         assert new_posts[pid]["in_feed"] is False and not new_posts[pid].get("prompt")
         assert len(new_posts[pid]["images"]) == 4 and len(new_posts[pid]["thumbs"]) == 4
-    assert new["profile"]["followers"] == 5698
+    assert new["profile"]["followers"] == 5702
     assert "2126340960649175393" not in new_posts
     lin_mirror = new_posts["2128133956000534834"]
     assert lin_mirror["image_models"] == ["林知夏"] and lin_mirror["in_feed"] is False and not lin_mirror.get("prompt")
@@ -168,20 +168,59 @@ def main():
                 + han_night["images"] + han_night["thumbs"] + resend["images"] + resend["thumbs"]):
         assert os.path.isfile(rel) and os.path.getsize(rel) > 800, rel
     assert "2130209377353420854" not in new_posts and "2130241217845981276" not in new_posts
+    nightdress = new_posts["2130690704490037487"]
+    assert nightdress["in_feed"] is True and nightdress["category"] == "内衣私房" and nightdress["series"] == ["内衣私房"]
+    assert nightdress["prompt_source"] == "post" and nightdress["prompt"].startswith("画幅与摄影风格")
+    assert nightdress["caption"].startswith("减少五官描述反而可以增强人味")
+    assert nightdress["models"] == [] and nightdress["image_models"] == [None] and len(nightdress["images"]) == 1
+    maid = new_posts["2130674632575549658"]
+    assert maid["in_feed"] is True and maid["series"] == ["其他"] and maid["category"] == "城市日常"
+    assert maid["prompt_source"] == "post" and maid["prompt"].startswith("4:5竖版")
+    assert maid["models"] == [] and maid["image_models"] == [None] and len(maid["images"]) == 1
+    assert maid["category"] != "其他"
+    asuna = new_posts["2130664390999626014"]
+    assert asuna["in_feed"] is True and asuna["category"] == "泳装" and asuna["series"] == ["泳装"]
+    assert asuna["prompt_source"] == "post" and asuna["prompt"].startswith("画幅与摄影风格") and asuna["caption"] == "灵感来自亚丝娜"
+    assert asuna["models"] == [] and asuna["image_models"] == [None] and len(asuna["images"]) == 1
+    underwater = new_posts["2130514114535653381"]
+    assert underwater["in_feed"] is True and underwater["category"] == "泳装" and underwater["series"] == ["泳装"]
+    assert underwater["prompt_source"] == "post" and underwater["prompt"].startswith("竖版，水下摄影")
+    assert underwater["models"] == [] and underwater["image_models"] == [None] and len(underwater["images"]) == 1
+    assert underwater["media"][0]["src"].endswith("HZEbQAfbQAAifMd.jpg")
+    qipao = new_posts["2130509310006587586"]
+    assert qipao["in_feed"] is True and qipao["category"] == "新中式" and qipao["series"] == ["内衣私房", "新中式"]
+    assert qipao["prompt_source"] == "post" and qipao["prompt"].startswith("横板或4:5竖版均可")
+    assert qipao["models"] == [] and qipao["image_models"] == [None] and len(qipao["images"]) == 1
+    stairs = new_posts["2130501503354053029"]
+    assert stairs["in_feed"] is True and stairs["category"] == "丝袜" and stairs["series"] == ["丝袜"]
+    assert stairs["prompt_source"] == "post" and stairs["prompt"].startswith("画幅与摄影风格")
+    assert stairs["models"] == [] and stairs["image_models"] == [None] and len(stairs["images"]) == 1
+    lin_bold = new_posts["2130469225865367905"]
+    assert lin_bold["in_feed"] is True and lin_bold["category"] == "内衣私房"
+    assert lin_bold["series"] == ["丝袜", "林知夏", "内衣私房"] and lin_bold["image_models"] == ["林知夏"]
+    assert lin_bold["models"] == ["林知夏"] and lin_bold["prompt_source"] == "post"
+    assert lin_bold["caption"].endswith("#林知夏") and len(lin_bold["images"]) == 1
+    today = (nightdress, maid, asuna, underwater, qipao, stairs, lin_bold)
+    for work in today:
+        assert work["category"] != "灵感回响"
+        for rel in work["images"] + work["thumbs"]:
+            assert os.path.isfile(rel) and os.path.getsize(rel) > 800, rel
+    assert "2130636880899395783" not in new_posts and "2130640076048900143" not in new_posts
     feed_ids = {p["id"] for p in feed}
     assert swim["id"] in feed_ids and beam["id"] not in feed_ids and pane["id"] not in feed_ids
     assert booth["id"] in feed_ids and stage["id"] in feed_ids and school["id"] in feed_ids and hold["id"] not in feed_ids
     assert suit["id"] in feed_ids and flowers["id"] in feed_ids and han_night["id"] not in feed_ids and resend["id"] not in feed_ids
+    assert all(work["id"] in feed_ids for work in today)
     hidden = json.load(open("data/hidden.json", encoding="utf-8"))["ids"]
     for hid in ("2126340960649175393", "2128029788992606482", "2128022905049252063", "2128011036058144938", "2127972811985842640",
                 "2127769667574067311", "2127702528796262760", "2127690469710995898", "2127646640152690781", "2127621405256937793",
                 "2128314466953756860", "2128869523331907839", "2128752599864410574", "2128738298600501267", "2128672789360230706",
-                "2129782811104325918", "2130312778389029235", "2130303327988855033"):
+                "2129782811104325918", "2130312778389029235", "2130303327988855033", "2130636880899395783"):
         assert hid in hidden and hid not in new_posts
     manifest = json.load(open("data/archive_manifest.json", encoding="utf-8"))
     focal_faces = json.load(open("data/focal.json", encoding="utf-8"))["faces"]
     for hid in ("2128314466953756860", "2128869523331907839", "2128752599864410574", "2128738298600501267", "2128672789360230706",
-                "2129782811104325918", "2130312778389029235", "2130303327988855033"):
+                "2129782811104325918", "2130312778389029235", "2130303327988855033", "2130636880899395783", "2130640076048900143"):
         assert not any(hid in x for x in manifest)
         assert not any(hid in k for k in focal_faces)
     for rel in ("images/2126340960649175393_1.jpg", "images/2126340960649175393_2.jpg",
