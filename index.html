@@ -153,12 +153,19 @@
   </div>
 </div>
 
-<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateText" hidden>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateText gateTextEn" hidden>
   <div class="gate-box">
-    <p id="gateText"></p>
+    <p id="gateText" lang="zh-CN"></p>
+    <p id="gateTextEn" lang="en"></p>
     <div class="gate-actions">
-      <button id="gateYes" type="button"></button>
-      <a id="gateNo" href="https://x.com/GenRyoma"></a>
+      <button id="gateYes" type="button">
+        <span id="gateYesZh"></span>
+        <span id="gateYesEn" lang="en"></span>
+      </button>
+      <a id="gateNo" href="https://x.com/GenRyoma">
+        <span id="gateNoZh"></span>
+        <span id="gateNoEn" lang="en"></span>
+      </a>
     </div>
   </div>
 </div>
