@@ -698,9 +698,22 @@ input { font-size: 17px; }
   -webkit-user-select: text;
 }
 
-/* Entry notice. One opaque frosted sheet — portfolio photos stay unpainted
-   until confirm, so nothing photographic can show through the fog. */
-html.gate-pending .world { visibility: hidden; }
+/* Entry notice. The portfolio stays up and is seen through frosted glass.
+   Each photo is diffused until only color and broad shape remain, so the
+   gallery grid (and, on the desktop, the backdrop) can be sensed while faces,
+   clothing, and detail cannot. The glass itself is a light veil, not a cover. */
+html.gate-pending .tile img {
+  filter: blur(34px) saturate(1.15);
+  transform: scale(1.62);
+}
+html.gate-pending .lib-head,
+html.gate-pending .tabbar {
+  filter: blur(14px);
+}
+html.gate-pending .world-photo {
+  filter: blur(130px) saturate(1.35) brightness(1.04);
+  transform: scale(1.24);
+}
 .gate {
   position: fixed;
   inset: 0;
@@ -711,21 +724,19 @@ html.gate-pending .world { visibility: hidden; }
   padding: 24px;
   overflow: hidden;
   isolation: isolate;
-  background-color: #c5c7d1;
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 38%),
-    linear-gradient(180deg, #e6e8ef 0%, #c5c7d1 52%, #d5d7e0 100%);
+  background-color: rgba(255, 255, 255, .2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.65);
+  backdrop-filter: blur(12px) saturate(1.65);
 }
 .gate::before {
   content: "";
   position: absolute;
   z-index: 0;
-  inset: -8%;
+  inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(255, 255, 255, .85), transparent 62%),
-    linear-gradient(180deg, rgba(255, 255, 255, .28), transparent 46%);
-  filter: blur(36px);
+    radial-gradient(ellipse 78% 46% at 50% -8%, rgba(255, 255, 255, .42), transparent 64%),
+    linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 34%, rgba(255, 255, 255, .08));
 }
 .gate::after {
   content: "";
@@ -733,11 +744,10 @@ html.gate-pending .world { visibility: hidden; }
   z-index: 0;
   inset: 0;
   pointer-events: none;
-  opacity: .28;
+  opacity: .2;
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
-  filter: blur(1px);
 }
 .gate-box {
   position: relative;
@@ -836,6 +846,12 @@ html.gate-pending .world { visibility: hidden; }
   .handset { width: 100%; height: 100%; height: 100dvh; }
   .chassis { height: 100%; padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .glass { border-radius: 0; }
+  /* Tiles grow with the viewport here, so the frost radius grows with them.
+     About a quarter of a tile: color and broad shape stay, detail does not. */
+  html.gate-pending .tile img {
+    filter: blur(8.5vw) saturate(1.15);
+    transform: scale(1.75);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

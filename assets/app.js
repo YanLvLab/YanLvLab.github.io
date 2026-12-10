@@ -739,13 +739,9 @@
   function paintWorld() {
     const el = $("#worldPhoto");
     if (!el) return;
-    if (document.documentElement.classList.contains("gate-pending")) {
-      el.style.backgroundImage = "";
-      return;
-    }
     const all = albumByKey("all");
     const hero = all && all.photos[0];
-    if (hero) el.style.backgroundImage = `url("${hero.thumb}")`;
+    el.style.backgroundImage = hero ? `url("${hero.thumb}")` : "";
   }
   function ensureAlbum(key) {
     const album = albumByKey(key);
