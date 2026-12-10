@@ -734,8 +734,14 @@
     scanFaces(albumRow);
     scanFaces(albumBoard);
     syncSwipes();
+    paintWorld();
+  }
+  function paintWorld() {
+    const el = $("#worldPhoto");
+    if (!el) return;
+    const all = albumByKey("all");
     const hero = all && all.photos[0];
-    if (hero) $("#worldPhoto").style.backgroundImage = `url("${hero.thumb}")`;
+    el.style.backgroundImage = hero ? `url("${hero.thumb}")` : "";
   }
   function ensureAlbum(key) {
     const album = albumByKey(key);
@@ -1498,20 +1504,44 @@
   const GATE_DEFAULT = {
     adult_notice: true,
     adult_notice_text: "本站包含 NSFW 内容：AI 生成的成人时尚写真（均为虚构成年模特，无裸露）。请确认后继续浏览。",
+    adult_notice_text_en: "This site contains NSFW content: AI-generated adult fashion portraits (all fictional adult models, no nudity). Please confirm to continue browsing.",
     adult_notice_confirm: "我已知晓，进入",
+    adult_notice_confirm_en: "I understand, enter",
     adult_notice_leave: "离开",
+    adult_notice_leave_en: "Leave",
   };
   function gate(cfg) {
-    if (cfg && cfg.adult_notice === false) { device.inert = false; return; }
+    if (cfg && cfg.adult_notice === false) {
+      document.documentElement.classList.remove("gate-pending");
+      device.inert = false;
+      return;
+    }
     cfg = Object.assign({}, GATE_DEFAULT, cfg || {});
-    $("#gateText").textContent = cfg.adult_notice_text || "";
-    $("#gateYes").textContent = cfg.adult_notice_confirm || "进入";
-    $("#gateNo").textContent = cfg.adult_notice_leave || "离开";
+    const zh = cfg.adult_notice_text || "";
+    const en = cfg.adult_notice_text_en || "";
+    const yesZh = cfg.adult_notice_confirm || "进入";
+    const yesEn = cfg.adult_notice_confirm_en || "";
+    const noZh = cfg.adult_notice_leave || "离开";
+    const noEn = cfg.adult_notice_leave_en || "";
+    $("#gateText").textContent = zh;
+    $("#gateTextEn").textContent = en;
+    $("#gateYesZh").textContent = yesZh;
+    $("#gateYesEn").textContent = yesEn;
+    $("#gateNoZh").textContent = noZh;
+    $("#gateNoEn").textContent = noEn;
+    $("#gateYes").setAttribute("aria-label", [yesZh, yesEn].filter(Boolean).join(" "));
+    $("#gateNo").setAttribute("aria-label", [noZh, noEn].filter(Boolean).join(" "));
     const g = $("#gate");
+    document.documentElement.classList.add("gate-pending");
     g.hidden = false;
     device.inert = true;
     setTimeout(() => $("#gateYes").focus(), 50);
-    $("#gateYes").onclick = () => { g.hidden = true; device.inert = false; };
+    $("#gateYes").onclick = () => {
+      g.hidden = true;
+      document.documentElement.classList.remove("gate-pending");
+      device.inert = false;
+      paintWorld();
+    };
   }
 
   function chromeState() {
