@@ -734,8 +734,18 @@
     scanFaces(albumRow);
     scanFaces(albumBoard);
     syncSwipes();
+    paintWorld();
+  }
+  function paintWorld() {
+    const el = $("#worldPhoto");
+    if (!el) return;
+    if (document.documentElement.classList.contains("gate-pending")) {
+      el.style.backgroundImage = "";
+      return;
+    }
+    const all = albumByKey("all");
     const hero = all && all.photos[0];
-    if (hero) $("#worldPhoto").style.backgroundImage = `url("${hero.thumb}")`;
+    if (hero) el.style.backgroundImage = `url("${hero.thumb}")`;
   }
   function ensureAlbum(key) {
     const album = albumByKey(key);
@@ -1502,16 +1512,26 @@
     adult_notice_leave: "离开",
   };
   function gate(cfg) {
-    if (cfg && cfg.adult_notice === false) { device.inert = false; return; }
+    if (cfg && cfg.adult_notice === false) {
+      document.documentElement.classList.remove("gate-pending");
+      device.inert = false;
+      return;
+    }
     cfg = Object.assign({}, GATE_DEFAULT, cfg || {});
     $("#gateText").textContent = cfg.adult_notice_text || "";
     $("#gateYes").textContent = cfg.adult_notice_confirm || "进入";
     $("#gateNo").textContent = cfg.adult_notice_leave || "离开";
     const g = $("#gate");
+    document.documentElement.classList.add("gate-pending");
     g.hidden = false;
     device.inert = true;
     setTimeout(() => $("#gateYes").focus(), 50);
-    $("#gateYes").onclick = () => { g.hidden = true; device.inert = false; };
+    $("#gateYes").onclick = () => {
+      g.hidden = true;
+      document.documentElement.classList.remove("gate-pending");
+      device.inert = false;
+      paintWorld();
+    };
   }
 
   function chromeState() {

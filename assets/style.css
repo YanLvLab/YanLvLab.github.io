@@ -698,6 +698,9 @@ input { font-size: 17px; }
   -webkit-user-select: text;
 }
 
+/* Entry notice. One opaque frosted sheet — portfolio photos stay unpainted
+   until confirm, so nothing photographic can show through the fog. */
+html.gate-pending .world { visibility: hidden; }
 .gate {
   position: fixed;
   inset: 0;
@@ -706,9 +709,39 @@ input { font-size: 17px; }
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, .48);
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #c5c7d1;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 38%),
+    linear-gradient(180deg, #e6e8ef 0%, #c5c7d1 52%, #d5d7e0 100%);
+}
+.gate::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -8%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(255, 255, 255, .85), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, .28), transparent 46%);
+  filter: blur(36px);
+}
+.gate::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  opacity: .28;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  filter: blur(1px);
 }
 .gate-box {
+  position: relative;
+  z-index: 1;
   width: min(420px, 100%);
   max-height: calc(100dvh - 48px);
   overflow: auto;
