@@ -56,9 +56,9 @@ def main():
     feed = [p for p in new["posts"] if p.get("in_feed") is not False and not p.get("suppressed")]
     assert len(old["posts"]) == 152
     assert len(pre["posts"]) == 192
-    assert len(new["posts"]) == 442
-    assert len(feed) == 323
-    assert sum(len(p["images"]) for p in new["posts"]) == 614
+    assert len(new["posts"]) == 445
+    assert len(feed) == 326
+    assert sum(len(p["images"]) for p in new["posts"]) == 617
     echoes = [p for p in new["posts"] if p.get("category") == "灵感回响"]
     assert len(echoes) == 65 and sum(len(p["images"]) for p in echoes) == 82
     wind = new_posts["2127426385065152896"]
@@ -206,21 +206,45 @@ def main():
         for rel in work["images"] + work["thumbs"]:
             assert os.path.isfile(rel) and os.path.getsize(rel) > 800, rel
     assert "2130636880899395783" not in new_posts and "2130640076048900143" not in new_posts
+    crystal = new_posts["2131286250791530560"]
+    assert crystal["in_feed"] is True and crystal["category"] == "内衣私房" and crystal["series"] == ["其他"]
+    assert crystal["prompt_source"] == "post" and crystal["prompt"].startswith("画幅与摄影风格") and crystal["prompt"].rstrip().endswith("异常弯折。")
+    assert crystal["caption"].startswith("借一捧晶莹的光") and crystal["quote"] is False
+    assert crystal["models"] == [] and crystal["image_models"] == [None] and len(crystal["images"]) == 1
+    night = new_posts["2131319391094776202"]
+    assert night["in_feed"] is True and night["category"] == "夜拍" and night["series"] == ["夜拍"]
+    assert night["prompt_source"] == "post" and night["quote"] is True
+    assert night["prompt"].startswith("画幅与摄影风格") and night["prompt"].rstrip().endswith("异常弯折。")
+    assert night["caption"].startswith("比较难出的一版提示词") and "2131286250791530560" not in (night.get("text") or "")
+    assert night["models"] == [] and night["image_models"] == [None] and len(night["images"]) == 1
+    assert crystal["media"][0]["src"] != night["media"][0]["src"]
+    feet = new_posts["2131275555500892668"]
+    assert feet["in_feed"] is True and feet["category"] == "丝袜" and feet["series"] == ["丝袜"]
+    assert feet["prompt_source"] == "post" and feet["prompt"].startswith("4:5竖版") and "黑丝" in feet["prompt"]
+    assert feet["caption"].startswith("局部可以这么精细") and feet["quote"] is False
+    assert feet["models"] == [] and feet["image_models"] == [None] and len(feet["images"]) == 1
+    for work in (crystal, night, feet):
+        assert work["category"] != "灵感回响"
+        for rel in work["images"] + work["thumbs"]:
+            assert os.path.isfile(rel) and os.path.getsize(rel) > 800, rel
     feed_ids = {p["id"] for p in feed}
     assert swim["id"] in feed_ids and beam["id"] not in feed_ids and pane["id"] not in feed_ids
     assert booth["id"] in feed_ids and stage["id"] in feed_ids and school["id"] in feed_ids and hold["id"] not in feed_ids
     assert suit["id"] in feed_ids and flowers["id"] in feed_ids and han_night["id"] not in feed_ids and resend["id"] not in feed_ids
     assert all(work["id"] in feed_ids for work in today)
+    assert all(work["id"] in feed_ids for work in (crystal, night, feet))
     hidden = json.load(open("data/hidden.json", encoding="utf-8"))["ids"]
     for hid in ("2126340960649175393", "2128029788992606482", "2128022905049252063", "2128011036058144938", "2127972811985842640",
                 "2127769667574067311", "2127702528796262760", "2127690469710995898", "2127646640152690781", "2127621405256937793",
                 "2128314466953756860", "2128869523331907839", "2128752599864410574", "2128738298600501267", "2128672789360230706",
-                "2129782811104325918", "2130312778389029235", "2130303327988855033", "2130636880899395783"):
+                "2129782811104325918", "2130312778389029235", "2130303327988855033", "2130636880899395783",
+                "2131327884711350413", "2131217434812297660", "2130886097916113233"):
         assert hid in hidden and hid not in new_posts
     manifest = json.load(open("data/archive_manifest.json", encoding="utf-8"))
     focal_faces = json.load(open("data/focal.json", encoding="utf-8"))["faces"]
     for hid in ("2128314466953756860", "2128869523331907839", "2128752599864410574", "2128738298600501267", "2128672789360230706",
-                "2129782811104325918", "2130312778389029235", "2130303327988855033", "2130636880899395783", "2130640076048900143"):
+                "2129782811104325918", "2130312778389029235", "2130303327988855033", "2130636880899395783", "2130640076048900143",
+                "2131327884711350413", "2131217434812297660", "2130886097916113233"):
         assert not any(hid in x for x in manifest)
         assert not any(hid in k for k in focal_faces)
     for rel in ("images/2126340960649175393_1.jpg", "images/2126340960649175393_2.jpg",
